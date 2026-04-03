@@ -6,3 +6,5 @@
 # Si solo listan rutas seguras y quieres que todo el equipo las comparta, quita estas dos líneas.
 .cursorignore
 .cursorindexingignore
+
+.vscode
