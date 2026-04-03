@@ -1,11 +1,4 @@
-import { Button } from "@/components/ui/button";
-import {
-  ArchiveIcon,
-  BookmarkIcon,
-  CheckIcon,
-  HistoryIcon,
-  HomeIcon,
-} from "@/components/ui/icons";
+import { CheckIcon, HistoryIcon, HomeIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 
 const navItems = [
@@ -19,7 +12,7 @@ interface AppSidebarProps {
 
 export function AppSidebar({ activeLabel = "Current Match" }: AppSidebarProps) {
   return (
-    <aside className="hidden w-[240px] shrink-0 flex-col border-r border-black/5 bg-[rgba(240,244,247,0.92)] px-4 py-5 xl:flex">
+    <aside className="hidden w-[220px] shrink-0 flex-col border-r border-black/5 bg-[rgba(240,244,247,0.92)] px-4 py-5 2xl:flex">
       <div className="flex items-center gap-3 px-2">
         <div className="flex size-9 items-center justify-center rounded-xl bg-[linear-gradient(135deg,var(--secondary),var(--tertiary))] text-white shadow-[0_12px_24px_rgba(0,83,220,0.22)]">
           <CheckIcon className="size-4" />

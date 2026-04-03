@@ -1,22 +1,13 @@
-import type {
-  ChatMessage,
-  ClarifyingAnswers,
-  Geography,
-  OutletType,
-  Scenario,
-} from "../lib/types";
+import type { ClarifyingAnswers, Geography, OutletType } from "../lib/types";
 
 import { Button } from "@/components/ui/button";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { SectionTitle } from "@/components/ui/section-title";
 import { TextField } from "@/components/ui/text-field";
-import { ChatTranscript } from "../components/chat-transcript";
 import { ClarifyingQuestionCard } from "../components/clarifying-question-card";
 import { geographyOptions, outletTypeOptions } from "../lib/mock-data";
 
 interface ClarifyingQuestionsScreenProps {
-  scenario: Scenario;
-  transcript: ChatMessage[];
   answers: ClarifyingAnswers;
   canSubmit: boolean;
   onToggleOutletType: (value: OutletType) => void;
@@ -27,8 +18,6 @@ interface ClarifyingQuestionsScreenProps {
 }
 
 export function ClarifyingQuestionsScreen({
-  scenario,
-  transcript,
   answers,
   canSubmit,
   onToggleOutletType,
@@ -38,14 +27,11 @@ export function ClarifyingQuestionsScreen({
   onSubmit,
 }: ClarifyingQuestionsScreenProps) {
   return (
-    <section className="mx-auto flex w-full max-w-[980px] flex-col gap-8 pb-12 pt-3">
+    <section className="mx-auto flex w-full max-w-[980px] flex-col gap-8 pb-12">
       <SectionTitle
-        eyebrow="Analysis context"
         title="Tune the editorial search space"
         description="Lock the outlet mix, geography, and extra editorial guidance before the ranked shortlist is generated."
       />
-
-      <ChatTranscript messages={transcript} />
 
       <div className="space-y-4">
         <ClarifyingQuestionCard

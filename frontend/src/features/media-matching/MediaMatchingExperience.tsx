@@ -2,11 +2,14 @@
 
 import { useEffect, useMemo, useReducer, useState } from "react";
 
-import { MediaMatchingShell } from "./layout/media-matching-shell";
-import { TopNavigation } from "./layout/top-navigation";
+import { Carousel, CarouselSlide } from "@/components/ui/carousel";
+
 import { InitialSearchScreen } from "./screens/initial-search-screen";
 import { ClarifyingQuestionsScreen } from "./screens/clarifying-questions-screen";
 import { ResultsRefinementScreen } from "./screens/results-refinement-screen";
+import { MediaMatchingShell } from "./layout/media-matching-shell";
+import { TopNavigation } from "./layout/top-navigation";
+import { getAdjacentFlowStep, getFlowStepIndex } from "./lib/flow";
 import { getScenarioList } from "./lib/mock-data";
 import { createInitialState, mediaMatchingReducer } from "./lib/reducer";
 import {
@@ -19,16 +22,21 @@ import {
 import type { ScenarioHistoryItem } from "./lib/types";
 
 function buildHistoryFromTranscript(
-  transcript: { id: string; content: string }[],
+  transcript: { id: string; content: string; role?: "user" | "assistant" }[],
 ): ScenarioHistoryItem[] {
   return transcript
-    .filter((message) => message.id.startsWith("manual-refinement"))
-    .slice()
-    .reverse()
-    .map((message, index) => ({
+    .filter(
+      (message) =>
+        message.id === "assistant-summary" ||
+        message.id.startsWith("manual-refinement"),
+    )
+    .map((message) => ({
       id: message.id,
-      label: message.content,
-      timeAgo: index === 0 ? "just now" : `${index + 1} refinements ago`,
+      title:
+        message.id === "assistant-summary"
+          ? "Current targeting"
+          : "Manual refinement",
+      content: message.content,
     }));
 }
 
@@ -45,6 +53,18 @@ export function MediaMatchingExperience() {
     () => getVisibleMatches(state, activeScenario),
     [activeScenario, state],
   );
+  const activeStepIndex = useMemo(
+    () => getFlowStepIndex(state.flowStep),
+    [state.flowStep],
+  );
+  const previousStep = useMemo(
+    () => getAdjacentFlowStep(state.flowStep, "previous", state.unlockedSteps),
+    [state.flowStep, state.unlockedSteps],
+  );
+  const nextStep = useMemo(
+    () => getAdjacentFlowStep(state.flowStep, "next", state.unlockedSteps),
+    [state.flowStep, state.unlockedSteps],
+  );
 
   useEffect(() => {
     if (!emailCopied) {
@@ -56,11 +76,10 @@ export function MediaMatchingExperience() {
   }, [emailCopied]);
 
   const history = useMemo(
-    () =>
-      [
-        ...buildHistoryFromTranscript(state.transcript),
-        ...activeScenario.history,
-      ].slice(0, 4),
+    () => [
+      ...activeScenario.history,
+      ...buildHistoryFromTranscript(state.transcript),
+    ],
     [activeScenario.history, state.transcript],
   );
   const canSubmitClarifying =
@@ -99,7 +118,18 @@ export function MediaMatchingExperience() {
 
   const topNavigation = (
     <TopNavigation
-      activeTab="Media Matching"
+      onPrevious={
+        previousStep
+          ? () => dispatch({ type: "navigateToStep", step: previousStep })
+          : undefined
+      }
+      onNext={
+        nextStep
+          ? () => dispatch({ type: "navigateToStep", step: nextStep })
+          : undefined
+      }
+      previousDisabled={!previousStep}
+      nextDisabled={!nextStep}
       primaryActionLabel="New Pitch"
       onPrimaryAction={() => dispatch({ type: "reset" })}
       secondaryActionLabel={
@@ -113,68 +143,62 @@ export function MediaMatchingExperience() {
 
   return (
     <MediaMatchingShell topNavigation={topNavigation}>
-      {state.flowStep === "initial" ? (
-        <InitialSearchScreen
-          scenario={activeScenario}
-          scenarios={scenarios}
-          activeScenarioId={state.activeScenarioId}
-          brief={state.draftBrief}
-          onSelectScenario={(scenarioId) =>
-            dispatch({ type: "selectScenario", scenarioId })
-          }
-          onBriefChange={(value) => dispatch({ type: "updateBrief", value })}
-          onSubmit={() => dispatch({ type: "submitBrief" })}
-        />
-      ) : null}
-
-      {state.flowStep === "clarifying" ? (
-        <ClarifyingQuestionsScreen
-          scenario={activeScenario}
-          transcript={state.transcript}
-          answers={state.clarifyingAnswers}
-          canSubmit={canSubmitClarifying}
-          onToggleOutletType={(value) =>
-            dispatch({ type: "toggleOutletType", value })
-          }
-          onToggleGeography={(value) =>
-            dispatch({ type: "toggleGeography", value })
-          }
-          onFocusPublicationsChange={(value) =>
-            dispatch({ type: "updateFocusPublications", value })
-          }
-          onCompetitorsChange={(value) =>
-            dispatch({ type: "updateCompetitors", value })
-          }
-          onSubmit={() => {
-            if (!canSubmitClarifying) {
-              return;
+      <Carousel activeIndex={activeStepIndex}>
+        <CarouselSlide>
+          <InitialSearchScreen
+            scenario={activeScenario}
+            scenarios={scenarios}
+            activeScenarioId={state.activeScenarioId}
+            brief={state.draftBrief}
+            onSelectScenario={(scenarioId) =>
+              dispatch({ type: "selectScenario", scenarioId })
             }
+            onBriefChange={(value) => dispatch({ type: "updateBrief", value })}
+            onSubmit={() => dispatch({ type: "submitBrief" })}
+          />
+        </CarouselSlide>
 
-            dispatch({ type: "submitClarifying" });
-          }}
-        />
-      ) : null}
+        <CarouselSlide>
+          <ClarifyingQuestionsScreen
+            answers={state.clarifyingAnswers}
+            canSubmit={canSubmitClarifying}
+            onToggleOutletType={(value) =>
+              dispatch({ type: "toggleOutletType", value })
+            }
+            onToggleGeography={(value) =>
+              dispatch({ type: "toggleGeography", value })
+            }
+            onFocusPublicationsChange={(value) =>
+              dispatch({ type: "updateFocusPublications", value })
+            }
+            onCompetitorsChange={(value) =>
+              dispatch({ type: "updateCompetitors", value })
+            }
+            onSubmit={() => {
+              if (!canSubmitClarifying) {
+                return;
+              }
 
-      {state.flowStep === "results" ? (
-        <ResultsRefinementScreen
-          scenario={activeScenario}
-          matches={visibleMatches}
-          activeBrief={state.draftBrief}
-          history={history}
-          activeRefinementIds={state.activeRefinementIds}
-          refinementDraft={state.manualRefinementDraft}
-          emailCopied={emailCopied}
-          onToggleRefinement={(id) =>
-            dispatch({ type: "toggleRefinement", value: id })
-          }
-          onRefinementChange={(value) =>
-            dispatch({ type: "updateManualRefinementDraft", value })
-          }
-          onRefinementSubmit={handleManualRefinementSubmit}
-          onExportCsv={handleExportCsv}
-          onCopyEmailList={handleCopyEmailList}
-        />
-      ) : null}
+              dispatch({ type: "submitClarifying" });
+            }}
+          />
+        </CarouselSlide>
+
+        <CarouselSlide>
+          <ResultsRefinementScreen
+            matches={visibleMatches}
+            history={history}
+            refinementDraft={state.manualRefinementDraft}
+            emailCopied={emailCopied}
+            onRefinementChange={(value) =>
+              dispatch({ type: "updateManualRefinementDraft", value })
+            }
+            onRefinementSubmit={handleManualRefinementSubmit}
+            onExportCsv={handleExportCsv}
+            onCopyEmailList={handleCopyEmailList}
+          />
+        </CarouselSlide>
+      </Carousel>
     </MediaMatchingShell>
   );
 }

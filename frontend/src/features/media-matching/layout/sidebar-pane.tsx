@@ -9,7 +9,7 @@ export function SidebarPane({
   return (
     <aside
       className={cn(
-        "w-full lg:w-[320px] lg:min-w-[320px] lg:shrink-0",
+        "w-full lg:w-[280px] lg:min-w-[280px] lg:shrink-0 xl:w-[300px] xl:min-w-[300px] 2xl:w-[320px] 2xl:min-w-[320px]",
         className,
       )}
       {...props}

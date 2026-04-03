@@ -158,13 +158,15 @@ export const scenarios: Record<ScenarioId, Scenario> = {
     history: [
       {
         id: "hist-1",
-        label: "Applied filter · Climate Tech",
-        timeAgo: "2 minutes ago",
+        title: "Climate-tech weighting applied",
+        content:
+          "The shortlist is leaning toward reporters who regularly connect battery innovation to climate infrastructure, industrial decarbonization, and EV supply-chain resilience.",
       },
       {
         id: "hist-2",
-        label: "Excluded · Newsletter-first writers",
-        timeAgo: "5 minutes ago",
+        title: "Newsletter-first writers excluded",
+        content:
+          "Writers whose recent coverage is mostly short-form newsletter commentary were pushed down so the list favors staff reporters publishing fuller sourced stories.",
       },
     ],
     refinementOptions: batteryRefinements,
@@ -600,13 +602,15 @@ export const scenarios: Record<ScenarioId, Scenario> = {
     history: [
       {
         id: "hist-r1",
-        label: "Applied filter · Robotics trades",
-        timeAgo: "3 minutes ago",
+        title: "Robotics trade press favored",
+        content:
+          "The ranking now emphasizes trade and operator-focused outlets covering restaurant automation, labor efficiency, and robotics deployments instead of general tech trend pieces.",
       },
       {
         id: "hist-r2",
-        label: "Adjusted ranking · Avoid hype outlets",
-        timeAgo: "7 minutes ago",
+        title: "Hype-oriented outlets down-ranked",
+        content:
+          "Coverage that frames service robotics as novelty or spectacle was deprioritized so the shortlist stays aligned with reporters interested in operational outcomes and adoption signals.",
       },
     ],
     refinementOptions: roboticsRefinements,

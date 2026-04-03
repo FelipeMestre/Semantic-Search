@@ -12,11 +12,11 @@ interface ContactInfoBlockProps {
 export function ContactInfoBlock({ contact }: ContactInfoBlockProps) {
   return (
     <div className="flex flex-col gap-3 rounded-[18px] bg-surface-low px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="space-y-1">
+      <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 text-sm font-medium text-ink">
+          <div className="flex min-w-0 items-center gap-2 text-sm font-medium text-ink">
             <MailIcon className="size-4 text-ink-subtle" />
-            {contact.email}
+            <span className="break-all">{contact.email}</span>
           </div>
           <Badge tone="success">{formatConfidence(contact.confidence)}</Badge>
         </div>

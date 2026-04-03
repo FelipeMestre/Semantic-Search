@@ -1,6 +1,8 @@
 import { buildClarifyingSummary } from "./format";
+import { canAccessFlowStep, getFlowStepsThrough } from "./flow";
 import { scenarios } from "./mock-data";
 import type {
+  FlowStep,
   Geography,
   MediaMatchingState,
   OutletType,
@@ -16,8 +18,8 @@ export type MediaMatchingAction =
   | { type: "toggleGeography"; value: Geography }
   | { type: "updateFocusPublications"; value: string }
   | { type: "updateCompetitors"; value: string }
+  | { type: "navigateToStep"; step: FlowStep }
   | { type: "submitClarifying" }
-  | { type: "toggleRefinement"; value: RefinementOption["id"] }
   | { type: "updateManualRefinementDraft"; value: string }
   | { type: "applyManualRefinement"; applied: RefinementOption["id"][] }
   | { type: "reset" };
@@ -27,6 +29,7 @@ function buildInitialState(scenarioId: ScenarioId): MediaMatchingState {
 
   return {
     flowStep: "initial",
+    unlockedSteps: ["initial"],
     activeScenarioId: scenarioId,
     draftBrief: scenario.suggestedBrief,
     clarifyingAnswers: {
@@ -55,6 +58,13 @@ function unique<T>(values: T[]) {
   return Array.from(new Set(values));
 }
 
+function getBaseFlowTranscript(state: MediaMatchingState) {
+  return state.transcript.filter(
+    (message) =>
+      message.id === "user-brief" || message.id === "assistant-follow-up",
+  );
+}
+
 export function mediaMatchingReducer(
   state: MediaMatchingState,
   action: MediaMatchingAction,
@@ -65,26 +75,27 @@ export function mediaMatchingReducer(
 
       return {
         ...state,
+        flowStep: "initial",
+        unlockedSteps: ["initial"],
         activeScenarioId: action.scenarioId,
-        draftBrief:
-          state.flowStep === "initial"
-            ? nextScenario.suggestedBrief
-            : state.draftBrief,
-        clarifyingAnswers:
-          state.flowStep === "initial"
-            ? {
-                outletTypes: [...nextScenario.defaultOutletTypes],
-                geographies: [...nextScenario.defaultGeographies],
-                focusPublications: "",
-                competitors: "",
-              }
-            : state.clarifyingAnswers,
-        activeRefinementIds:
-          state.flowStep === "results" ? state.activeRefinementIds : [],
+        draftBrief: nextScenario.suggestedBrief,
+        clarifyingAnswers: {
+          outletTypes: [...nextScenario.defaultOutletTypes],
+          geographies: [...nextScenario.defaultGeographies],
+          focusPublications: "",
+          competitors: "",
+        },
+        transcript: [],
+        activeRefinementIds: [],
+        manualRefinementDraft: "",
       };
     }
     case "updateBrief":
       return { ...state, draftBrief: action.value };
+    case "navigateToStep":
+      return canAccessFlowStep(state.unlockedSteps, action.step)
+        ? { ...state, flowStep: action.step }
+        : state;
     case "submitBrief": {
       if (!state.draftBrief.trim()) {
         return state;
@@ -95,6 +106,9 @@ export function mediaMatchingReducer(
       return {
         ...state,
         flowStep: "clarifying",
+        unlockedSteps: getFlowStepsThrough("clarifying"),
+        activeRefinementIds: [],
+        manualRefinementDraft: "",
         transcript: [
           {
             id: "user-brief",
@@ -160,8 +174,11 @@ export function mediaMatchingReducer(
       return {
         ...state,
         flowStep: "results",
+        unlockedSteps: getFlowStepsThrough("results"),
+        activeRefinementIds: [],
+        manualRefinementDraft: "",
         transcript: [
-          ...state.transcript,
+          ...getBaseFlowTranscript(state),
           {
             id: "assistant-summary",
             role: "assistant",
@@ -171,14 +188,6 @@ export function mediaMatchingReducer(
         ],
       };
     }
-    case "toggleRefinement":
-      return {
-        ...state,
-        activeRefinementIds: toggleValue(
-          state.activeRefinementIds,
-          action.value,
-        ),
-      };
     case "updateManualRefinementDraft":
       return { ...state, manualRefinementDraft: action.value };
     case "applyManualRefinement": {

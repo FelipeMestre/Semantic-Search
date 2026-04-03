@@ -25,8 +25,8 @@ export function ArticleReferenceList({ articles }: ArticleReferenceListProps) {
             rel="noreferrer"
             className="block rounded-[18px] bg-surface-low px-4 py-3 transition-colors hover:bg-surface-high"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="max-w-[40rem] text-sm font-medium text-ink">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+              <p className="min-w-0 flex-1 text-sm font-medium text-ink">
                 {article.title}
               </p>
               <span className="text-[0.68rem] uppercase tracking-[0.1em] text-ink-subtle">

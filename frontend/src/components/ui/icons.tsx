@@ -39,6 +39,13 @@ export const ArrowRightIcon = createIcon(
   </>,
 );
 
+export const ArrowLeftIcon = createIcon(
+  <>
+    <path d="M19 12H5" />
+    <path d="m11 6-6 6 6 6" />
+  </>,
+);
+
 export const BellIcon = createIcon(
   <>
     <path d="M6.5 8.5a5.5 5.5 0 0 1 11 0c0 6 2.5 7 2.5 7h-16s2.5-1 2.5-7" />

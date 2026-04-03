@@ -20,7 +20,7 @@ export function MediaMatchingShell({
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(219,225,255,0.65),transparent_36%),radial-gradient(circle_at_bottom,rgba(112,115,255,0.08),transparent_28%)]" />
         <div className="relative flex min-h-screen flex-col">
           {topNavigation}
-          <main className="flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7">
+          <main className="flex-1 overflow-y-auto px-4 pt-2 pb-5 lg:px-8 lg:py-7">
             {children}
           </main>
         </div>

@@ -77,8 +77,8 @@ export interface ClarifyingAnswers {
 
 export interface ScenarioHistoryItem {
   id: string;
-  label: string;
-  timeAgo: string;
+  title: string;
+  content: string;
 }
 
 export interface Scenario {
@@ -104,6 +104,7 @@ export interface Scenario {
 
 export interface MediaMatchingState {
   flowStep: FlowStep;
+  unlockedSteps: FlowStep[];
   activeScenarioId: ScenarioId;
   draftBrief: string;
   clarifyingAnswers: ClarifyingAnswers;

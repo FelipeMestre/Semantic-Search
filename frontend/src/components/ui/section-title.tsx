@@ -20,7 +20,7 @@ export function SectionTitle({
   return (
     <div
       className={cn(
-        "flex flex-col gap-2",
+        "flex flex-col",
         align === "center"
           ? "items-center text-center"
           : "items-start text-left",
@@ -29,15 +29,15 @@ export function SectionTitle({
       {...props}
     >
       {eyebrow ? (
-        <span className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-secondary">
+        <p className="mb-3 text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-secondary">
           {eyebrow}
-        </span>
+        </p>
       ) : null}
       <h2 className="font-display text-[clamp(1.8rem,3vw,3.35rem)] font-semibold tracking-[-0.04em] text-ink">
         {title}
       </h2>
       {description ? (
-        <p className="max-w-2xl text-sm leading-6 text-ink-muted">
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink-muted">
           {description}
         </p>
       ) : null}
