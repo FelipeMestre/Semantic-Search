@@ -10,12 +10,16 @@ import type {
   FetchedArticle,
 } from '../../domain/contracts/fetch-articles.contract';
 import { Article } from '../../domain/entities/article.entity';
+import { EMBEDDINGS_PROVIDER } from '../../../../shared/infrastructure/embeddings/embeddings.constants';
+import type { EmbeddingsProviderContract } from '../../../../shared/infrastructure/embeddings/contracts/embeddings-provider.contract';
 
 @Injectable()
 export class ArticleIngestionOrchestrator implements ArticleIngestionServiceContract {
   constructor(
     @Inject(FETCH_NEWS_COORDINATOR)
     private readonly fetchNewsCoordinator: FetchNewsCoordinatorContract,
+    @Inject(EMBEDDINGS_PROVIDER)
+    private readonly embeddingsProvider: EmbeddingsProviderContract,
   ) {}
 
   async ingestArticles(
@@ -27,16 +31,24 @@ export class ArticleIngestionOrchestrator implements ArticleIngestionServiceCont
       topics: request.topics,
     });
 
+    const articles = fetchNewsResult.providerResults.flatMap((providerResult) =>
+      providerResult.articles.map((article) =>
+        this.mapFetchedArticleToDomain(article),
+      ),
+    );
+
+    const embeddableContents = this.extractEmbeddableContents(articles);
+
+    if (embeddableContents.length > 0) {
+      await this.embeddingsProvider.embedTexts(embeddableContents);
+    }
+
     return {
       totalResults: this.calculateTotalResults(fetchNewsResult.providerResults),
       providerResults: fetchNewsResult.providerResults.map((providerResult) =>
         this.mapProviderResult(providerResult),
       ),
-      articles: fetchNewsResult.providerResults.flatMap((providerResult) =>
-        providerResult.articles.map((article) =>
-          this.mapFetchedArticleToDomain(article),
-        ),
-      ),
+      articles,
     };
   }
 
@@ -74,5 +86,14 @@ export class ArticleIngestionOrchestrator implements ArticleIngestionServiceCont
       article.publishedAt,
       article.content,
     );
+  }
+
+  private extractEmbeddableContents(articles: Article[]): string[] {
+    return articles
+      .map((article) => article.content?.trim())
+      .filter(
+        (content): content is string =>
+          typeof content === 'string' && content.length > 0,
+      );
   }
 }

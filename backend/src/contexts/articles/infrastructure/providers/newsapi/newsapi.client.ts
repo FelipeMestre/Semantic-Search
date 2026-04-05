@@ -74,7 +74,7 @@ export class NewsApiClient {
 
     return {
       query,
-      payload: payload as NewsApiEverythingResponse,
+      payload: payload,
     };
   }
 
@@ -99,7 +99,9 @@ export class NewsApiClient {
     return NEWSAPI_ERROR_MESSAGES.UNEXPECTED_UPSTREAM_ERROR;
   }
 
-  private isErrorResponse(payload: NewsApiResponse): payload is NewsApiErrorResponse {
+  private isErrorResponse(
+    payload: NewsApiResponse,
+  ): payload is NewsApiErrorResponse {
     return payload.status === NEWSAPI_RESPONSE_STATUS.ERROR;
   }
 }

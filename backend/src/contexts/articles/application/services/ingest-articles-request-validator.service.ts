@@ -11,9 +11,7 @@ import type { IngestArticlesRequestValidatorContract } from '../contracts/ingest
 import { IngestArticlesRequestDto } from '../dto/ingest-articles-request.dto';
 
 @Injectable()
-export class IngestArticlesRequestValidator
-  implements IngestArticlesRequestValidatorContract
-{
+export class IngestArticlesRequestValidator implements IngestArticlesRequestValidatorContract {
   validate(request: IngestArticlesRequestDto): void {
     this.validateIso8601DateOrDatetime(
       INGEST_ARTICLES_DATE_FIELDS.FROM,
@@ -51,11 +49,7 @@ export class IngestArticlesRequestValidator
       .map(Number);
 
     const utcDate = new Date(
-      Date.UTC(
-        year,
-        month - INGEST_ARTICLES_DATE_NUMBERS.MONTH_OFFSET,
-        day,
-      ),
+      Date.UTC(year, month - INGEST_ARTICLES_DATE_NUMBERS.MONTH_OFFSET, day),
     );
 
     if (
@@ -102,4 +96,3 @@ export class IngestArticlesRequestValidator
     }
   }
 }
-

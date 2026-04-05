@@ -8,7 +8,5 @@ export interface FetchNewsCoordinatorResult {
 }
 
 export interface FetchNewsCoordinatorContract {
-  fetchNews(
-    params: FetchArticlesParams,
-  ): Promise<FetchNewsCoordinatorResult>;
+  fetchNews(params: FetchArticlesParams): Promise<FetchNewsCoordinatorResult>;
 }

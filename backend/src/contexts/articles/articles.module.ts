@@ -11,8 +11,10 @@ import { FetchNewsCoordinator } from './infrastructure/fetch-news-coordinator/fe
 import { NewsApiClient } from './infrastructure/providers/newsapi/newsapi.client';
 import { NewsApiProvider } from './infrastructure/providers/newsapi/newsapi.provider';
 import { ArticlesController } from './presentation/http/controllers/articles.controller';
+import { EmbeddingsModule } from '../../shared/infrastructure/embeddings/embeddings.module';
 
 @Module({
+  imports: [EmbeddingsModule],
   controllers: [ArticlesController],
   providers: [
     ArticleIngestionOrchestrator,
