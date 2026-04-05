@@ -1,19 +1,31 @@
 export type FlowStep = "initial" | "clarifying" | "results";
 
-export type OutletType =
-  | "national-business-tech"
-  | "trade-specialist"
-  | "regional"
-  | "newsletters"
-  | "podcasts";
+export type OutletType = string;
 
-export type Geography = "us-only" | "us-eu-uk" | "global";
+export type Geography = "us-only" | "us-eu-uk" | "us" | "us/uk" | "global";
 
 export type ScenarioId = "battery-startup" | "robotics-seed";
+export type SearchStatus = "idle" | "pending" | "success" | "error";
 
 export interface StoryBrief {
   title: string;
   text: string;
+}
+
+export interface MatchingSearchInput {
+  brief: string;
+  outletTypes: OutletType[];
+  geographies: Geography[];
+  focusPublications?: string;
+  competitors?: string;
+}
+
+export interface ReporterScoreBreakdown {
+  semanticSimilarityScore: number;
+  recencyScore: number;
+  outletFitScore: number;
+  angleCoverageScore: number;
+  consistencyScore: number;
 }
 
 export interface ArticleReference {
@@ -22,7 +34,10 @@ export interface ArticleReference {
   outlet: string;
   publishedAt: string;
   href: string;
-  note: string;
+  description?: string;
+  similarityScore?: number;
+  recencyScore?: number;
+  topics: string[];
 }
 
 export interface ContactMethod {
@@ -36,16 +51,14 @@ export interface ContactMethod {
 export interface ReporterMatch {
   id: string;
   name: string;
-  title: string;
   outlet: string;
-  beat: string;
-  outletType: OutletType;
-  geographies: Geography[];
-  tags: string[];
+  outletTypes: string[];
+  countryCode: string | null;
   score: number;
-  whyFit: string[];
+  scoreBreakdown: ReporterScoreBreakdown;
+  coveredTopics: string[];
+  whyMatched: string[];
   articles: ArticleReference[];
-  contact: ContactMethod;
 }
 
 export interface RefinementOption {
@@ -111,4 +124,9 @@ export interface MediaMatchingState {
   transcript: ChatMessage[];
   activeRefinementIds: RefinementOption["id"][];
   manualRefinementDraft: string;
+  searchStatus: SearchStatus;
+  searchError: string | null;
+  serverMatches: ReporterMatch[];
+  lastSuccessfulQueryKey: string | null;
+  resultsAreStale: boolean;
 }

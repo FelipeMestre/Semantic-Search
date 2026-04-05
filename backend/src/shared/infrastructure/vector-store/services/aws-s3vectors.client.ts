@@ -69,7 +69,35 @@ export class AwsS3VectorsClient {
 
   private buildErrorMessage(error: unknown): string {
     if (error instanceof Error && error.message) {
-      return error.message;
+      const candidate = error as Error & {
+        code?: string;
+        Code?: string;
+        $fault?: string;
+        $metadata?: {
+          httpStatusCode?: number;
+          requestId?: string;
+          extendedRequestId?: string;
+        };
+      };
+      const errorParts = [error.message];
+
+      if (candidate.code || candidate.Code) {
+        errorParts.push(`code=${candidate.code ?? candidate.Code}`);
+      }
+
+      if (candidate.$fault) {
+        errorParts.push(`fault=${candidate.$fault}`);
+      }
+
+      if (candidate.$metadata?.httpStatusCode) {
+        errorParts.push(`status=${candidate.$metadata.httpStatusCode}`);
+      }
+
+      if (candidate.$metadata?.requestId) {
+        errorParts.push(`requestId=${candidate.$metadata.requestId}`);
+      }
+
+      return errorParts.join(' | ');
     }
 
     return AWS_S3_VECTORS_ERROR_MESSAGES.UNEXPECTED_UPSTREAM_ERROR;

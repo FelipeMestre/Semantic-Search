@@ -6,6 +6,7 @@ export interface FetchArticlesParams {
   pageSize?: number;
   pageNumber?: number;
   topics: string[];
+  domains?: string[];
 }
 
 export interface FetchedArticle {

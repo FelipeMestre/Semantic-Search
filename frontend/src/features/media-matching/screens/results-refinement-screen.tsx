@@ -2,32 +2,28 @@ import type { ReporterMatch, ScenarioHistoryItem } from "../lib/types";
 
 import { EmptyPanel } from "@/components/ui/empty-panel";
 import { SectionTitle } from "@/components/ui/section-title";
-import { SidebarPane } from "../layout/sidebar-pane";
-import { WorkspacePane } from "../layout/workspace-pane";
 import { ContextSidebar } from "../components/context-sidebar";
 import { ExportActions } from "../components/export-actions";
 import { ReporterMatchCard } from "../components/reporter-match-card";
+import { SidebarPane } from "../layout/sidebar-pane";
+import { WorkspacePane } from "../layout/workspace-pane";
 
 interface ResultsRefinementScreenProps {
   matches: ReporterMatch[];
   history: ScenarioHistoryItem[];
   refinementDraft: string;
-  emailCopied: boolean;
   onRefinementChange: (value: string) => void;
   onRefinementSubmit: () => void;
   onExportCsv: () => void;
-  onCopyEmailList: () => void;
 }
 
 export function ResultsRefinementScreen({
   matches,
   history,
   refinementDraft,
-  emailCopied,
   onRefinementChange,
   onRefinementSubmit,
   onExportCsv,
-  onCopyEmailList,
 }: ResultsRefinementScreenProps) {
   return (
     <section className="grid min-h-0 gap-6 overflow-hidden lg:h-[calc(100vh-8rem)] lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[320px_minmax(0,1fr)]">
@@ -47,11 +43,9 @@ export function ResultsRefinementScreen({
             title={`Top ${matches.length} reporter candidates`}
             description="Ranked using the current brief, outlet constraints, geography filters, and the refinements applied in the workspace."
           />
-          <ExportActions
-            onExportCsv={onExportCsv}
-            onCopyEmailList={onCopyEmailList}
-            emailCopied={emailCopied}
-          />
+          {matches.length > 0 ? (
+            <ExportActions onExportCsv={onExportCsv} />
+          ) : null}
         </div>
 
         {matches.length ? (

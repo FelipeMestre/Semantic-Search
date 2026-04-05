@@ -2,28 +2,32 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   ARTICLE_BATCH_DEDUPLICATION_SERVICE,
   ARTICLE_PREPARATION_SERVICE,
-  ARTICLE_VECTOR_STORE_METADATA_FIELDS,
   ARTICLES_PERSISTENCE_SERVICE,
   FETCH_NEWS_COORDINATOR,
 } from '../../articles.constants';
-import type { ArticleIngestionServiceContract } from '../contracts/article-ingestion-service.contract';
+import type { EmbeddingsProviderContract } from '../../../../shared/infrastructure/embeddings/contracts/embeddings-provider.contract';
+import { EMBEDDINGS_PROVIDER } from '../../../../shared/infrastructure/embeddings/embeddings.constants';
+import {
+  ARTICLE_VECTOR_METADATA_FIELDS,
+  type ArticleVectorMetadata,
+} from '../../../../shared/infrastructure/vector-store/contracts/article-vector-metadata.contract';
+import type { PutVectorItem } from '../../../../shared/infrastructure/vector-store/contracts/put-vectors.contract';
+import type { VectorStoreProviderContract } from '../../../../shared/infrastructure/vector-store/contracts/vector-store-provider.contract';
+import { VECTOR_STORE_PROVIDER } from '../../../../shared/infrastructure/vector-store/vector-store.constants';
+import { normalizeText } from '../../../../shared/utils/text-normalization.util';
+import type { FetchArticlesResult } from '../../domain/contracts/fetch-articles.contract';
+import type { Article } from '../../domain/entities/article.entity';
+import type { ArticleIngestionOrchestratorContract } from '../contracts/article-ingestion-orchestrator.contract';
 import type { ArticlesBatchDeduplicationServiceContract } from '../contracts/articles-batch-deduplication-service.contract';
 import type { ArticlesPersistenceServiceContract } from '../contracts/articles-persistence-service.contract';
 import type { FetchNewsCoordinatorContract } from '../contracts/fetch-news-coordinator.contract';
 import type { FetchedArticlePreparationServiceContract } from '../contracts/fetched-article-preparation-service.contract';
-import type { IngestArticlesRequestDto } from '../dto/ingest-articles-request.dto';
 import type { IngestArticlesProviderResultDto } from '../dto/ingest-articles-provider-result.dto';
+import type { IngestArticlesRequestDto } from '../dto/ingest-articles-request.dto';
 import type { IngestArticlesResultDto } from '../dto/ingest-articles-result.dto';
-import type { FetchArticlesResult } from '../../domain/contracts/fetch-articles.contract';
-import type { Article } from '../../domain/entities/article.entity';
-import { EMBEDDINGS_PROVIDER } from '../../../../shared/infrastructure/embeddings/embeddings.constants';
-import type { EmbeddingsProviderContract } from '../../../../shared/infrastructure/embeddings/contracts/embeddings-provider.contract';
-import type { PutVectorItem } from '../../../../shared/infrastructure/vector-store/contracts/put-vectors.contract';
-import type { VectorStoreProviderContract } from '../../../../shared/infrastructure/vector-store/contracts/vector-store-provider.contract';
-import { VECTOR_STORE_PROVIDER } from '../../../../shared/infrastructure/vector-store/vector-store.constants';
 
 @Injectable()
-export class ArticleIngestionOrchestrator implements ArticleIngestionServiceContract {
+export class ArticleIngestionOrchestrator implements ArticleIngestionOrchestratorContract {
   constructor(
     @Inject(FETCH_NEWS_COORDINATOR)
     private readonly fetchNewsCoordinator: FetchNewsCoordinatorContract,
@@ -39,15 +43,17 @@ export class ArticleIngestionOrchestrator implements ArticleIngestionServiceCont
     private readonly vectorStoreProvider: VectorStoreProviderContract,
   ) {}
 
-  async ingestArticles(
-    request: IngestArticlesRequestDto,
-  ): Promise<IngestArticlesResultDto> {
+  async ingestArticles(params: {
+    request: IngestArticlesRequestDto;
+    domains: string[];
+  }): Promise<IngestArticlesResultDto> {
     const fetchNewsResult = await this.fetchNewsCoordinator.fetchNews({
-      from: request.from,
-      to: request.to,
-      pageSize: request.pageSize,
-      pageNumber: request.pageNumber,
-      topics: request.topics,
+      from: params.request.from,
+      to: params.request.to,
+      pageSize: params.request.pageSize,
+      pageNumber: params.request.pageNumber,
+      topics: params.request.topics,
+      domains: params.domains,
     });
 
     const preparedArticles = this.articlesBatchDeduplicationService.deduplicate(
@@ -112,24 +118,38 @@ export class ArticleIngestionOrchestrator implements ArticleIngestionServiceCont
     return {
       key: article.url,
       vector,
-      metadata: {
-        [ARTICLE_VECTOR_STORE_METADATA_FIELDS.URL]: article.url,
-        [ARTICLE_VECTOR_STORE_METADATA_FIELDS.SOURCE_NAME]: article.sourceName,
-        [ARTICLE_VECTOR_STORE_METADATA_FIELDS.TITLE]: article.title,
-        [ARTICLE_VECTOR_STORE_METADATA_FIELDS.PUBLISHED_AT]:
-          article.publishedAt,
-        ...(article.author
-          ? {
-              [ARTICLE_VECTOR_STORE_METADATA_FIELDS.AUTHOR]: article.author,
-            }
-          : {}),
-        ...(article.description
-          ? {
-              [ARTICLE_VECTOR_STORE_METADATA_FIELDS.DESCRIPTION]:
-                article.description,
-            }
-          : {}),
-      },
+      metadata: this.buildArticleVectorMetadata(article),
+    };
+  }
+
+  private buildArticleVectorMetadata(article: Article): ArticleVectorMetadata {
+    const reporterName = article.author?.trim() ?? '';
+    const reporterNormalizedName = normalizeText(reporterName);
+    const outletName = article.sourceName.trim();
+    const topics = Array.from(new Set(article.topics));
+
+    return {
+      [ARTICLE_VECTOR_METADATA_FIELDS.URL]: article.url,
+      [ARTICLE_VECTOR_METADATA_FIELDS.REPORTER_NAME]: reporterName,
+      [ARTICLE_VECTOR_METADATA_FIELDS.REPORTER_NORMALIZED_NAME]:
+        reporterNormalizedName,
+      [ARTICLE_VECTOR_METADATA_FIELDS.OUTLET_NAME]: outletName,
+      [ARTICLE_VECTOR_METADATA_FIELDS.OUTLET_NORMALIZED_NAME]:
+        article.normalizedSourceName,
+      [ARTICLE_VECTOR_METADATA_FIELDS.OUTLET_TYPES]: article.outletTypes,
+      [ARTICLE_VECTOR_METADATA_FIELDS.TITLE]: article.title,
+      [ARTICLE_VECTOR_METADATA_FIELDS.PUBLISHED_AT]: article.publishedAt,
+      [ARTICLE_VECTOR_METADATA_FIELDS.TOPICS]: topics,
+      ...(article.countryCode
+        ? {
+            [ARTICLE_VECTOR_METADATA_FIELDS.COUNTRY_CODE]: article.countryCode,
+          }
+        : {}),
+      ...(article.description
+        ? {
+            [ARTICLE_VECTOR_METADATA_FIELDS.DESCRIPTION]: article.description,
+          }
+        : {}),
     };
   }
 }

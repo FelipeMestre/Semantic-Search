@@ -10,6 +10,7 @@ interface PillGroupProps<T extends string> {
   selected: T[];
   onToggle: (value: T) => void;
   tone?: "neutral" | "accent";
+  disabled?: boolean;
 }
 
 export function PillGroup<T extends string>({
@@ -17,6 +18,7 @@ export function PillGroup<T extends string>({
   selected,
   onToggle,
   tone = "neutral",
+  disabled = false,
 }: PillGroupProps<T>) {
   return (
     <div className="flex flex-wrap gap-2.5">
@@ -26,6 +28,7 @@ export function PillGroup<T extends string>({
           active={selected.includes(option.id)}
           tone={tone}
           onClick={() => onToggle(option.id)}
+          disabled={disabled}
         >
           {option.label}
         </Chip>

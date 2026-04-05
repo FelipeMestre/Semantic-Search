@@ -13,6 +13,7 @@ interface ClarifyingQuestionCardProps<T extends string> {
   options: readonly Option<T>[];
   selected: T[];
   onToggle: (value: T) => void;
+  disabled?: boolean;
 }
 
 export function ClarifyingQuestionCard<T extends string>({
@@ -22,6 +23,7 @@ export function ClarifyingQuestionCard<T extends string>({
   options,
   selected,
   onToggle,
+  disabled = false,
 }: ClarifyingQuestionCardProps<T>) {
   return (
     <SurfaceCard className="space-y-4">
@@ -39,6 +41,7 @@ export function ClarifyingQuestionCard<T extends string>({
         selected={selected}
         onToggle={onToggle}
         tone="accent"
+        disabled={disabled}
       />
     </SurfaceCard>
   );

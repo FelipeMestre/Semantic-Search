@@ -36,9 +36,18 @@ export function ArticleReferenceList({ articles }: ArticleReferenceListProps) {
             <div className="mt-1.5 text-xs font-medium text-secondary">
               {article.outlet}
             </div>
-            <p className="mt-2 text-sm leading-6 text-ink-muted">
-              {article.note}
-            </p>
+            {article.description ? (
+              <p className="mt-2 text-sm leading-6 text-ink-muted">
+                {article.description}
+              </p>
+            ) : null}
+            {article.topics.length > 0 ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {article.topics.slice(0, 4).map((topic) => (
+                  <Badge key={`${article.id}-${topic}`}>{topic}</Badge>
+                ))}
+              </div>
+            ) : null}
           </a>
         ))}
       </div>
