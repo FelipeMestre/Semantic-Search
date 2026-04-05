@@ -8,6 +8,7 @@ import {
 } from './database.constants';
 import { ArticleEntity } from './entities/article.entity';
 import { AuthorEntity } from './entities/author.entity';
+import { ConversationEntity } from './entities/conversation.entity';
 import { MediaOutletEntity } from './entities/media-outlet.entity';
 import { MediaOutletSynonymEntity } from './entities/media-outlet-synonym.entity';
 
@@ -24,6 +25,7 @@ export const databaseConfig = defineConfig({
   entities: [
     ArticleEntity,
     AuthorEntity,
+    ConversationEntity,
     MediaOutletEntity,
     MediaOutletSynonymEntity,
     join(process.cwd(), DATABASE_MIKRO_ORM_PATHS.ENTITIES_JS),

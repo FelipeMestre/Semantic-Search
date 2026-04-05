@@ -4,6 +4,7 @@ import {
   DATABASE_UNIT_OF_WORK,
   PERSISTED_ARTICLE_REPOSITORY,
   PERSISTED_AUTHOR_REPOSITORY,
+  PERSISTED_CONVERSATION_REPOSITORY,
   PERSISTED_MEDIA_OUTLET_REPOSITORY,
   PERSISTED_MEDIA_OUTLET_SYNONYM_REPOSITORY,
 } from './database.constants';
@@ -12,6 +13,7 @@ import { PersistedArticleRepository } from './repositories/persisted-article.rep
 import { PersistedAuthorRepository } from './repositories/persisted-author.repository';
 import { PersistedMediaOutletRepository } from './repositories/persisted-media-outlet.repository';
 import { PersistedMediaOutletSynonymRepository } from './repositories/persisted-media-outlet-synonym.repository';
+import { PersistedConversationRepository } from './repositories/persisted-conversation.repository';
 import { MikroOrmUnitOfWorkService } from './services/mikro-orm-unit-of-work.service';
 
 @Module({
@@ -20,6 +22,7 @@ import { MikroOrmUnitOfWorkService } from './services/mikro-orm-unit-of-work.ser
     MikroOrmUnitOfWorkService,
     PersistedArticleRepository,
     PersistedAuthorRepository,
+    PersistedConversationRepository,
     PersistedMediaOutletRepository,
     PersistedMediaOutletSynonymRepository,
     {
@@ -29,6 +32,10 @@ import { MikroOrmUnitOfWorkService } from './services/mikro-orm-unit-of-work.ser
     {
       provide: PERSISTED_AUTHOR_REPOSITORY,
       useExisting: PersistedAuthorRepository,
+    },
+    {
+      provide: PERSISTED_CONVERSATION_REPOSITORY,
+      useExisting: PersistedConversationRepository,
     },
     {
       provide: PERSISTED_MEDIA_OUTLET_REPOSITORY,
@@ -47,10 +54,12 @@ import { MikroOrmUnitOfWorkService } from './services/mikro-orm-unit-of-work.ser
     DATABASE_UNIT_OF_WORK,
     PERSISTED_ARTICLE_REPOSITORY,
     PERSISTED_AUTHOR_REPOSITORY,
+    PERSISTED_CONVERSATION_REPOSITORY,
     PERSISTED_MEDIA_OUTLET_REPOSITORY,
     PERSISTED_MEDIA_OUTLET_SYNONYM_REPOSITORY,
     PersistedArticleRepository,
     PersistedAuthorRepository,
+    PersistedConversationRepository,
     PersistedMediaOutletRepository,
     PersistedMediaOutletSynonymRepository,
   ],

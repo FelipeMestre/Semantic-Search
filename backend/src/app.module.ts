@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ArticlesModule } from './contexts/articles/articles.module';
+import { ConversationsModule } from './contexts/conversations/conversations.module';
 import { DatabaseModule } from './shared/infrastructure/database/database.module';
 import { EmbeddingsModule } from './shared/infrastructure/embeddings/embeddings.module';
 import { LoggingModule } from './shared/infrastructure/logging/logging.module';
@@ -14,6 +15,7 @@ import { VectorStoreModule } from './shared/infrastructure/vector-store/vector-s
     EmbeddingsModule.forRoot(),
     VectorStoreModule.forRoot(),
     ArticlesModule,
+    ConversationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
