@@ -5,6 +5,8 @@ import { ProviderFetchResultResponseDto } from './provider-fetch-result-response
 interface IngestArticlesResponseDtoParams {
   from?: string;
   to?: string;
+  pageSize?: number;
+  pageNumber?: number;
   topics: string[];
   result: IngestArticlesResultDto;
 }
@@ -13,6 +15,8 @@ export class IngestArticlesResponseDto {
   constructor(
     public readonly from: string | undefined,
     public readonly to: string | undefined,
+    public readonly pageSize: number | undefined,
+    public readonly pageNumber: number | undefined,
     public readonly topics: string[],
     public readonly totalResults: number,
     public readonly providerResults: ProviderFetchResultResponseDto[],
@@ -22,12 +26,16 @@ export class IngestArticlesResponseDto {
   static fromDomain({
     from,
     to,
+    pageSize,
+    pageNumber,
     topics,
     result,
   }: IngestArticlesResponseDtoParams): IngestArticlesResponseDto {
     return new IngestArticlesResponseDto(
       from,
       to,
+      pageSize,
+      pageNumber,
       topics,
       result.totalResults,
       result.providerResults.map((providerResult) =>

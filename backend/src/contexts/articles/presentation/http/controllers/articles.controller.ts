@@ -37,6 +37,8 @@ export class ArticlesController {
     return IngestArticlesResponseDto.fromDomain({
       from: body.from,
       to: body.to,
+      pageSize: body.pageSize,
+      pageNumber: body.pageNumber,
       topics: body.topics,
       result,
     });

@@ -42,6 +42,17 @@ export class NewsApiClient {
       searchParams.set(NEWSAPI_QUERY_PARAMS.TO, params.to);
     }
 
+    if (params.pageSize !== undefined) {
+      searchParams.set(
+        NEWSAPI_QUERY_PARAMS.PAGE_SIZE,
+        params.pageSize.toString(),
+      );
+    }
+
+    if (params.pageNumber !== undefined) {
+      searchParams.set(NEWSAPI_QUERY_PARAMS.PAGE, params.pageNumber.toString());
+    }
+
     url.search = searchParams.toString();
 
     const response = await fetch(url);

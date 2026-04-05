@@ -3,6 +3,8 @@ import type { ArticleProviderName } from '../../articles.constants';
 export interface FetchArticlesParams {
   from?: string;
   to?: string;
+  pageSize?: number;
+  pageNumber?: number;
   topics: string[];
 }
 

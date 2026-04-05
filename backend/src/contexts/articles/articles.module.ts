@@ -12,9 +12,10 @@ import { NewsApiClient } from './infrastructure/providers/newsapi/newsapi.client
 import { NewsApiProvider } from './infrastructure/providers/newsapi/newsapi.provider';
 import { ArticlesController } from './presentation/http/controllers/articles.controller';
 import { EmbeddingsModule } from '../../shared/infrastructure/embeddings/embeddings.module';
+import { VectorStoreModule } from '../../shared/infrastructure/vector-store/vector-store.module';
 
 @Module({
-  imports: [EmbeddingsModule],
+  imports: [EmbeddingsModule, VectorStoreModule],
   controllers: [ArticlesController],
   providers: [
     ArticleIngestionOrchestrator,

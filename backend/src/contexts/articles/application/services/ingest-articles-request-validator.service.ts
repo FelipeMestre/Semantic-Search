@@ -4,6 +4,9 @@ import {
   INGEST_ARTICLES_DATE_NUMBERS,
   INGEST_ARTICLES_DATE_TOKENS,
   INGEST_ARTICLES_DATE_VALIDATION_MESSAGES,
+  INGEST_ARTICLES_PAGINATION_FIELDS,
+  INGEST_ARTICLES_PAGINATION_NUMBERS,
+  INGEST_ARTICLES_PAGINATION_VALIDATION_MESSAGES,
   INGEST_ARTICLES_VALIDATION_PATTERNS,
   type IngestArticlesDateField,
 } from '../../articles.constants';
@@ -21,6 +24,8 @@ export class IngestArticlesRequestValidator implements IngestArticlesRequestVali
       INGEST_ARTICLES_DATE_FIELDS.TO,
       request.to,
     );
+    this.validatePageNumber(request.pageNumber);
+    this.validatePageSize(request.pageSize);
   }
 
   private validateIso8601DateOrDatetime(
@@ -92,6 +97,48 @@ export class IngestArticlesRequestValidator implements IngestArticlesRequestVali
     ) {
       throw new BadRequestException(
         INGEST_ARTICLES_DATE_VALIDATION_MESSAGES.invalidTime(fieldName),
+      );
+    }
+  }
+
+  private validatePageNumber(value?: number): void {
+    if (value === undefined) {
+      return;
+    }
+
+    if (
+      !Number.isInteger(value) ||
+      value < INGEST_ARTICLES_PAGINATION_NUMBERS.MIN_PAGE_NUMBER
+    ) {
+      throw new BadRequestException(
+        INGEST_ARTICLES_PAGINATION_VALIDATION_MESSAGES.invalidPositiveInteger(
+          INGEST_ARTICLES_PAGINATION_FIELDS.PAGE_NUMBER,
+        ),
+      );
+    }
+  }
+
+  private validatePageSize(value?: number): void {
+    if (value === undefined) {
+      return;
+    }
+
+    if (
+      !Number.isInteger(value) ||
+      value < INGEST_ARTICLES_PAGINATION_NUMBERS.MIN_PAGE_SIZE
+    ) {
+      throw new BadRequestException(
+        INGEST_ARTICLES_PAGINATION_VALIDATION_MESSAGES.invalidPositiveInteger(
+          INGEST_ARTICLES_PAGINATION_FIELDS.PAGE_SIZE,
+        ),
+      );
+    }
+
+    if (value > INGEST_ARTICLES_PAGINATION_NUMBERS.MAX_PAGE_SIZE) {
+      throw new BadRequestException(
+        INGEST_ARTICLES_PAGINATION_VALIDATION_MESSAGES.invalidPageSizeRange(
+          INGEST_ARTICLES_PAGINATION_FIELDS.PAGE_SIZE,
+        ),
       );
     }
   }

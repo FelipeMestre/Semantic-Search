@@ -68,6 +68,36 @@ export const INGEST_ARTICLES_DATE_VALIDATION_MESSAGES = {
     `${fieldName} must contain a valid time in ISO 8601 format`,
 } as const;
 
+export const INGEST_ARTICLES_PAGINATION_FIELDS = {
+  PAGE_SIZE: 'pageSize',
+  PAGE_NUMBER: 'pageNumber',
+} as const;
+
+export type IngestArticlesPaginationField =
+  (typeof INGEST_ARTICLES_PAGINATION_FIELDS)[keyof typeof INGEST_ARTICLES_PAGINATION_FIELDS];
+
+export const INGEST_ARTICLES_PAGINATION_NUMBERS = {
+  MIN_PAGE_NUMBER: 1,
+  MIN_PAGE_SIZE: 1,
+  MAX_PAGE_SIZE: 100,
+} as const;
+
+export const INGEST_ARTICLES_PAGINATION_VALIDATION_MESSAGES = {
+  invalidPositiveInteger: (fieldName: IngestArticlesPaginationField): string =>
+    `${fieldName} must be a positive integer`,
+  invalidPageSizeRange: (fieldName: IngestArticlesPaginationField): string =>
+    `${fieldName} must be between 1 and 100`,
+} as const;
+
+export const ARTICLE_VECTOR_STORE_METADATA_FIELDS = {
+  URL: 'url',
+  SOURCE_NAME: 'sourceName',
+  AUTHOR: 'author',
+  TITLE: 'title',
+  PUBLISHED_AT: 'publishedAt',
+  DESCRIPTION: 'description',
+} as const;
+
 export const ARTICLES_HTTP_ROUTES = {
   ROOT: 'articles',
   INGEST: 'ingest',
@@ -89,6 +119,8 @@ export const NEWSAPI_QUERY_PARAMS = {
   API_KEY: 'apiKey',
   FROM: 'from',
   TO: 'to',
+  PAGE_SIZE: 'pageSize',
+  PAGE: 'page',
 } as const;
 
 export const NEWSAPI_SORT_OPTIONS = {
