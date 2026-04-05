@@ -71,8 +71,7 @@ export class ConversationService implements ConversationServiceContract {
     conversationId: string,
     request: UpdateConversationRequestDto,
   ): Promise<Conversation> {
-    const existing =
-      await this.conversationRepository.findById(conversationId);
+    const existing = await this.conversationRepository.findById(conversationId);
 
     if (!existing) {
       throw new NotFoundException(CONVERSATION_ERROR_MESSAGES.NOT_FOUND);

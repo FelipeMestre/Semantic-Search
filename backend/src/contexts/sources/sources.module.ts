@@ -10,7 +10,6 @@ import {
   SOURCES_INGESTION_SERVICE,
   SOURCES_PERSISTENCE_SERVICE,
 } from './sources.constants';
-import { FetchSourcesCoordinator } from './infrastructure/fetch-sources-coordinator/fetch-sources.coordinator';
 import { CountryNameResolverService } from './domain/services/country-name-resolver.service';
 import { OutletTaxonomyNormalizationService } from './domain/services/outlet-taxonomy-normalization.service';
 import { SourceLanguagePolicyService } from './domain/services/source-language-policy.service';
@@ -19,6 +18,7 @@ import { SourcesCatalogService } from './application/services/sources-catalog.se
 import { SourcesIngestionOrchestrator } from './application/services/sources-ingestion-orchestrator.service';
 import { SourcesPersistenceService } from './application/services/sources-persistence.service';
 import { SourcesController } from './presentation/http/controllers/sources.controller';
+import { FetchSourcesCoordinator } from './application/services/fetch-sources.coordinator';
 
 @Module({
   imports: [DatabaseModule],

@@ -53,7 +53,8 @@ export class ConversationsController {
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ): Promise<ConversationListResponseDto> {
-    const parsedLimit = limit !== undefined ? Number(limit) : CONVERSATION_DEFAULT_LIST_LIMIT;
+    const parsedLimit =
+      limit !== undefined ? Number(limit) : CONVERSATION_DEFAULT_LIST_LIMIT;
     const parsedOffset = offset !== undefined ? Number(offset) : 0;
 
     const result = await this.conversationService.listConversations(
