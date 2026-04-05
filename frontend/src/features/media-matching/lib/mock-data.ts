@@ -37,11 +37,11 @@ function createMockScoreBreakdown(score: number): ReporterScoreBreakdown {
 }
 
 function inferMockCountryCode(geographies: Geography[]) {
-  if (geographies.includes("us-eu-uk") || geographies.includes("us/uk")) {
+  if (geographies.includes("us-eu-uk")) {
     return "GB";
   }
 
-  if (geographies.includes("us-only") || geographies.includes("us")) {
+  if (geographies.includes("us-only")) {
     return "US";
   }
 

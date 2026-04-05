@@ -5,41 +5,13 @@ import type {
   SourcesHttpClient,
 } from "../lib/sources-contracts";
 import { resolveApiBaseUrl } from "./api-base-url";
+import {
+  normalizeBackendError,
+  BackendHttpError,
+} from "./http-errors";
 
 function buildSourcesCategoriesUrl() {
   return new URL("/sources/categories", resolveApiBaseUrl()).toString();
-}
-
-function normalizeBackendError(payload: unknown) {
-  if (typeof payload === "object" && payload !== null) {
-    const candidate = payload as { message?: unknown; error?: unknown };
-
-    if (typeof candidate.message === "string") {
-      return candidate.message;
-    }
-
-    if (Array.isArray(candidate.message)) {
-      return candidate.message
-        .filter((item) => typeof item === "string")
-        .join(" · ");
-    }
-
-    if (typeof candidate.error === "string") {
-      return candidate.error;
-    }
-  }
-
-  return null;
-}
-
-class BackendSourcesError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-    this.name = "BackendSourcesError";
-  }
 }
 
 export class FetchSourcesHttpClient implements SourcesHttpClient {
@@ -52,7 +24,7 @@ export class FetchSourcesHttpClient implements SourcesHttpClient {
     const payload = (await response.json().catch(() => null)) as unknown;
 
     if (!response.ok) {
-      throw new BackendSourcesError(
+      throw new BackendHttpError(
         normalizeBackendError(payload) ?? "Unable to load outlet categories.",
         response.status,
       );
@@ -64,10 +36,4 @@ export class FetchSourcesHttpClient implements SourcesHttpClient {
 
 export function createSourcesHttpClient(): SourcesHttpClient {
   return new FetchSourcesHttpClient();
-}
-
-export function isBackendSourcesError(
-  error: unknown,
-): error is BackendSourcesError {
-  return error instanceof BackendSourcesError;
 }

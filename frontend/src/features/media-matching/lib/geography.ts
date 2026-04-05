@@ -1,34 +1,22 @@
 import type { Geography } from "./types";
 
-const geographyAliasMap = {
-  us: "us",
-  "us-only": "us",
-  "us/uk": "us/uk",
-  "us-eu-uk": "us/uk",
-  global: "global",
-} as const satisfies Record<Geography, "us" | "us/uk" | "global">;
-
-const geographyLabels = {
-  us: "US",
-  "us/uk": "US / UK",
+const geographyLabels: Record<Geography, string> = {
+  "us-only": "US",
+  "us-eu-uk": "US / UK",
   global: "Global",
-} as const;
+};
 
-const geographyCountryCodes = {
-  us: ["US"],
-  "us/uk": ["US", "GB", "UK"],
-} as const;
+const geographyCountryCodes: Partial<Record<Geography, readonly string[]>> = {
+  "us-only": ["US"],
+  "us-eu-uk": ["US", "GB", "UK"],
+};
 
 const regionNames = new Intl.DisplayNames(["en"], {
   type: "region",
 });
 
-export function normalizeGeography(geography: Geography) {
-  return geographyAliasMap[geography];
-}
-
 export function formatGeography(geography: Geography) {
-  return geographyLabels[normalizeGeography(geography)];
+  return geographyLabels[geography];
 }
 
 export function matchesGeographySelection(
@@ -39,11 +27,7 @@ export function matchesGeographySelection(
     return true;
   }
 
-  const normalizedSelections = Array.from(
-    new Set(geographies.map(normalizeGeography)),
-  );
-
-  if (normalizedSelections.includes("global")) {
+  if (geographies.includes("global")) {
     return true;
   }
 
@@ -51,13 +35,10 @@ export function matchesGeographySelection(
     return false;
   }
 
-  return normalizedSelections.some((selection) =>
-    selection === "global"
-      ? true
-      : (geographyCountryCodes[selection] as readonly string[]).includes(
-          countryCode,
-        ),
-  );
+  return geographies.some((selection) => {
+    const codes = geographyCountryCodes[selection];
+    return codes ? (codes as readonly string[]).includes(countryCode) : false;
+  });
 }
 
 export function formatCountryCode(countryCode: string | null | undefined) {

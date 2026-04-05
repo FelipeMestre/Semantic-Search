@@ -2,19 +2,16 @@
 
 import { useEffect, useMemo, useReducer, useRef, useTransition, useCallback } from "react";
 import { Carousel, CarouselSlide } from "@/components/ui/carousel";
-import {
-  createConversation,
-  getConversation,
-} from "@/services/conversation-api";
 
+import { createConversation, getConversation } from "./lib/conversation-api";
 import { buildClarifyingSummary } from "./lib/format";
 import { getAdjacentFlowStep, getFlowStepIndex } from "./lib/flow";
 import type {
   MatchingReporterApiDto,
   MatchingSearchActionResult,
 } from "./lib/matching-contracts";
+import { mapReporter } from "./lib/matching-mappers";
 import { getScenarioList } from "./lib/mock-data";
-import { mapReporter } from "./server/matching-mappers";
 import {
   buildMatchingSearchInput,
   createMatchingSearchKey,
@@ -81,6 +78,12 @@ interface MediaMatchingExperienceProps {
   initialConversationId?: string;
 }
 
+function updateConversationIdInUrl(conversationId: string) {
+  const url = new URL(window.location.href);
+  url.searchParams.set("conversationId", conversationId);
+  window.history.replaceState(null, "", url.toString());
+}
+
 export function MediaMatchingExperience({
   runMatchingSearch,
   outletTypeOptions,
@@ -113,16 +116,19 @@ export function MediaMatchingExperience({
 
     function applyNewConversation(conversationId: string) {
       dispatch({ type: "setConversationId", conversationId });
+      updateConversationIdInUrl(conversationId);
+    }
 
-      const url = new URL(window.location.href);
-      url.searchParams.set("conversationId", conversationId);
-      window.history.replaceState({}, "", url.toString());
+    function handleConversationError(error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Failed to initialize conversation";
+      dispatch({ type: "conversationFailed", error: message });
     }
 
     function initializeNewConversation() {
       createConversation()
         .then((conversation) => applyNewConversation(conversation.id))
-        .catch(() => {});
+        .catch(handleConversationError);
     }
 
     if (initialConversationId) {
@@ -298,11 +304,13 @@ export function MediaMatchingExperience({
               type: "setConversationId",
               conversationId: conversation.id,
             });
-            const url = new URL(window.location.href);
-            url.searchParams.set("conversationId", conversation.id);
-            window.history.replaceState({}, "", url.toString());
+            updateConversationIdInUrl(conversation.id);
           })
-          .catch(() => {});
+          .catch((error) => {
+            const message =
+              error instanceof Error ? error.message : "Failed to create conversation";
+            dispatch({ type: "conversationFailed", error: message });
+          });
       }}
       onSecondaryAction={
         state.flowStep === "results" && visibleMatches.length > 0
@@ -314,6 +322,22 @@ export function MediaMatchingExperience({
 
   return (
     <MediaMatchingShell topNavigation={topNavigation}>
+      {state.conversationError && (
+        <div className="mx-auto mb-4 max-w-3xl rounded-xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-800">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="font-medium">Conversation not synced</p>
+              <p className="mt-1 text-amber-700">{state.conversationError}</p>
+            </div>
+            <button
+              className="shrink-0 text-xs font-semibold uppercase tracking-wider text-amber-900 hover:underline"
+              onClick={() => dispatch({ type: "clearConversationError" })}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
       <Carousel activeIndex={activeStepIndex}>
         <CarouselSlide>
           <InitialSearchScreen

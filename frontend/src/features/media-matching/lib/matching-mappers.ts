@@ -3,11 +3,11 @@ import type {
   MatchingReporterApiDto,
   MatchingResponseApiDto,
   MatchingSearchPayload,
-} from "@/features/media-matching/lib/matching-contracts";
+} from "./matching-contracts";
 import type {
   ArticleReference,
   ReporterMatch,
-} from "@/features/media-matching/lib/types";
+} from "./types";
 
 function clampPercentage(value: number) {
   return Math.max(0, Math.min(100, Math.round(value * 100)));

@@ -1,12 +1,10 @@
 "use server";
 
 import type { MatchingSearchActionResult } from "@/features/media-matching/lib/matching-contracts";
+import { mapMatchingResponseToPayload } from "@/features/media-matching/lib/matching-mappers";
 import type { MatchingSearchInput } from "@/features/media-matching/lib/types";
-import {
-  createMatchingHttpClient,
-  isBackendMatchingError,
-} from "@/features/media-matching/server/matching-client";
-import { mapMatchingResponseToPayload } from "@/features/media-matching/server/matching-mappers";
+import { createMatchingHttpClient } from "@/features/media-matching/server/matching-client";
+import { isBackendHttpError } from "@/features/media-matching/server/http-errors";
 
 export async function runMatchingSearchAction(
   input: MatchingSearchInput,
@@ -20,7 +18,7 @@ export async function runMatchingSearchAction(
       data: mapMatchingResponseToPayload(response),
     };
   } catch (error) {
-    if (isBackendMatchingError(error)) {
+    if (isBackendHttpError(error)) {
       return {
         status: "error",
         code: "backend",
