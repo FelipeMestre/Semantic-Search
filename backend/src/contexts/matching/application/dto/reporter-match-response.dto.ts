@@ -15,7 +15,6 @@ export class ReporterMatchResponseDto {
     public readonly countryCode: string | null,
     public readonly reporterScore: number,
     public readonly scoreBreakdown: ReporterScoreBreakdownResponseDto,
-    public readonly coveredTopics: string[],
     public readonly whyMatched: string[],
     public readonly articles: MatchedArticleResponseDto[],
   ) {}
@@ -29,7 +28,6 @@ export class ReporterMatchResponseDto {
       reporter.countryCode,
       roundScore(reporter.reporterScore),
       ReporterScoreBreakdownResponseDto.fromDomain(reporter.scoreBreakdown),
-      reporter.coveredTopics,
       reporter.whyMatched,
       reporter.articles.map((article) =>
         MatchedArticleResponseDto.fromDomain(article),

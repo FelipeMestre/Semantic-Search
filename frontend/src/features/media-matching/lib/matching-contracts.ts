@@ -33,7 +33,6 @@ export interface MatchingReporterApiDto {
   countryCode: string | null;
   reporterScore: number;
   scoreBreakdown: ReporterScoreBreakdown;
-  coveredTopics: string[];
   whyMatched: string[];
   articles: MatchingArticleApiDto[];
 }

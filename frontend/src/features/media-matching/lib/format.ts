@@ -13,18 +13,22 @@ export function formatOutletType(outletType: OutletType) {
   return outletTypeLabels[outletType] ?? slugToLabel(outletType);
 }
 
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "2-digit",
+  year: "numeric",
+});
+
 export function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-  })
-    .format(new Date(value))
-    .toUpperCase();
+  return dateFormatter.format(new Date(value)).toUpperCase();
 }
 
 export function formatConfidence(confidence: number) {
   return `${Math.round(confidence * 100)}% confidence`;
+}
+
+export function formatScorePercentage(value: number) {
+  return `${Math.round(value * 100)}%`;
 }
 
 export function slugToLabel(value: string) {

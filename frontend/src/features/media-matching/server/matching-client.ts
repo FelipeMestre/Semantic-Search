@@ -5,18 +5,10 @@ import type {
   MatchingResponseApiDto,
 } from "@/features/media-matching/lib/matching-contracts";
 import type { MatchingSearchInput } from "@/features/media-matching/lib/types";
-
-function resolveMatchingApiBaseUrl() {
-  return (
-    process.env.API_URL ??
-    process.env.NEXT_PUBLIC_API_URL ??
-    "http://localhost:3300"
-  );
-}
+import { resolveApiBaseUrl } from "./api-base-url";
 
 function buildMatchingUrl() {
-  const baseUrl = resolveMatchingApiBaseUrl();
-  return new URL("/matching", baseUrl).toString();
+  return new URL("/matching", resolveApiBaseUrl()).toString();
 }
 
 function normalizeBackendError(payload: unknown) {

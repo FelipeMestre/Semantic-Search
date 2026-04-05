@@ -29,6 +29,12 @@ function mapArticle(
   };
 }
 
+function deriveCoveredTopics(
+  articles: MatchingReporterApiDto["articles"],
+): string[] {
+  return Array.from(new Set(articles.flatMap((article) => article.topics)));
+}
+
 function mapReporter(reporter: MatchingReporterApiDto): ReporterMatch {
   return {
     id: reporter.reporterKey,
@@ -38,7 +44,7 @@ function mapReporter(reporter: MatchingReporterApiDto): ReporterMatch {
     countryCode: reporter.countryCode,
     score: clampPercentage(reporter.reporterScore),
     scoreBreakdown: reporter.scoreBreakdown,
-    coveredTopics: reporter.coveredTopics,
+    coveredTopics: deriveCoveredTopics(reporter.articles),
     whyMatched: reporter.whyMatched,
     articles: reporter.articles.map(mapArticle),
   };

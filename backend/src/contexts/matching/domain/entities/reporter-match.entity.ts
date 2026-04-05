@@ -4,8 +4,6 @@ export interface ReporterScoreBreakdown {
   semanticSimilarityScore: number;
   recencyScore: number;
   outletFitScore: number;
-  angleCoverageScore: number;
-  consistencyScore: number;
 }
 
 export class ReporterMatch {
@@ -17,7 +15,6 @@ export class ReporterMatch {
     public readonly countryCode: string | null,
     public readonly reporterScore: number,
     public readonly scoreBreakdown: ReporterScoreBreakdown,
-    public readonly coveredTopics: string[],
     public readonly whyMatched: string[],
     public readonly articles: MatchedArticle[],
   ) {}
@@ -31,7 +28,6 @@ export class ReporterMatch {
       this.countryCode,
       this.reporterScore,
       this.scoreBreakdown,
-      this.coveredTopics,
       whyMatched,
       this.articles,
     );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useReducer, useTransition } from "react";
+import { useCallback, useMemo, useReducer, useTransition } from "react";
 
 import { Carousel, CarouselSlide } from "@/components/ui/carousel";
 
@@ -12,14 +12,18 @@ import {
   buildMatchingSearchInput,
   createMatchingSearchKey,
 } from "./lib/matching-query";
-import { createInitialState, mediaMatchingReducer } from "./lib/reducer";
+import { createInitialState, createMediaMatchingReducer } from "./lib/reducer";
 import {
   buildCsv,
   buildRefinementAcknowledgement,
   getActiveScenario,
   getVisibleMatches,
 } from "./lib/selectors";
-import type { MatchingSearchInput, ScenarioHistoryItem } from "./lib/types";
+import type {
+  MatchingSearchInput,
+  OutletTypeOption,
+  ScenarioHistoryItem,
+} from "./lib/types";
 import { MediaMatchingShell } from "./layout/media-matching-shell";
 import { TopNavigation } from "./layout/top-navigation";
 import { ClarifyingQuestionsScreen } from "./screens/clarifying-questions-screen";
@@ -32,15 +36,18 @@ function buildHistoryFromTranscript(
   return transcript
     .filter(
       (message) =>
+        message.id === "user-brief" ||
         message.id === "assistant-summary" ||
         message.id.startsWith("manual-refinement"),
     )
     .map((message) => ({
       id: message.id,
       title:
-        message.id === "assistant-summary"
-          ? "Current targeting"
-          : "Manual refinement",
+        message.id === "user-brief"
+          ? "Prompt"
+          : message.id === "assistant-summary"
+            ? "Current targeting"
+            : "Manual refinement",
       content: message.content,
     }));
 }
@@ -58,20 +65,35 @@ interface MediaMatchingExperienceProps {
   runMatchingSearch: (
     input: MatchingSearchInput,
   ) => Promise<MatchingSearchActionResult>;
+  outletTypeOptions: OutletTypeOption[];
+  outletTypeOptionsError?: string | null;
 }
 
 export function MediaMatchingExperience({
   runMatchingSearch,
+  outletTypeOptions,
+  outletTypeOptionsError,
 }: MediaMatchingExperienceProps) {
+  const availableOutletTypeIds = useMemo(
+    () => outletTypeOptions.map((option) => option.id),
+    [outletTypeOptions],
+  );
+  const reducer = useMemo(
+    () => createMediaMatchingReducer(availableOutletTypeIds),
+    [availableOutletTypeIds],
+  );
   const [state, dispatch] = useReducer(
-    mediaMatchingReducer,
-    undefined,
+    reducer,
+    availableOutletTypeIds,
     createInitialState,
   );
   const [isPending, startTransition] = useTransition();
   const scenarios = useMemo(() => getScenarioList(), []);
   const activeScenario = useMemo(() => getActiveScenario(state), [state]);
-  const visibleMatches = useMemo(() => getVisibleMatches(state), [state]);
+  const visibleMatches = useMemo(
+    () => getVisibleMatches(state),
+    [state.serverMatches, state.clarifyingAnswers, state.activeRefinementIds],
+  );
   const activeStepIndex = useMemo(
     () => getFlowStepIndex(state.flowStep),
     [state.flowStep],
@@ -87,17 +109,14 @@ export function MediaMatchingExperience({
   const isSearching = state.searchStatus === "pending" || isPending;
 
   const history = useMemo(
-    () => [
-      ...activeScenario.history,
-      ...buildHistoryFromTranscript(state.transcript),
-    ],
-    [activeScenario.history, state.transcript],
+    () => buildHistoryFromTranscript(state.transcript),
+    [state.transcript],
   );
   const canSubmitClarifying =
     state.clarifyingAnswers.outletTypes.length > 0 &&
     state.clarifyingAnswers.geographies.length > 0;
 
-  const handleExportCsv = () => {
+  const handleExportCsv = useCallback(() => {
     const csv = buildCsv(visibleMatches);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -106,9 +125,9 @@ export function MediaMatchingExperience({
     anchor.download = `${activeScenario.id}-media-matches.csv`;
     anchor.click();
     URL.revokeObjectURL(url);
-  };
+  }, [visibleMatches, activeScenario.id]);
 
-  const handleManualRefinementSubmit = () => {
+  const handleManualRefinementSubmit = useCallback(() => {
     const acknowledgement = buildRefinementAcknowledgement(
       state.manualRefinementDraft,
       activeScenario,
@@ -118,7 +137,13 @@ export function MediaMatchingExperience({
       type: "applyManualRefinement",
       applied: acknowledgement.applied,
     });
-  };
+  }, [state.manualRefinementDraft, activeScenario]);
+
+  const handleRefinementChange = useCallback(
+    (value: string) =>
+      dispatch({ type: "updateManualRefinementDraft", value }),
+    [],
+  );
 
   const handleSearchSubmit = () => {
     if (!canSubmitClarifying || isSearching) {
@@ -202,9 +227,11 @@ export function MediaMatchingExperience({
         <CarouselSlide>
           <ClarifyingQuestionsScreen
             answers={state.clarifyingAnswers}
+            outletTypeOptions={outletTypeOptions}
             canSubmit={canSubmitClarifying}
             isSearching={isSearching}
             errorMessage={state.searchError}
+            outletTypeOptionsError={outletTypeOptionsError}
             showStaleNotice={state.resultsAreStale}
             onToggleOutletType={(value) =>
               dispatch({ type: "toggleOutletType", value })
@@ -227,9 +254,7 @@ export function MediaMatchingExperience({
             matches={visibleMatches}
             history={history}
             refinementDraft={state.manualRefinementDraft}
-            onRefinementChange={(value) =>
-              dispatch({ type: "updateManualRefinementDraft", value })
-            }
+            onRefinementChange={handleRefinementChange}
             onRefinementSubmit={handleManualRefinementSubmit}
             onExportCsv={handleExportCsv}
           />

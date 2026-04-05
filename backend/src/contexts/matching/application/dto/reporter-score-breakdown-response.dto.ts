@@ -9,8 +9,6 @@ export class ReporterScoreBreakdownResponseDto {
     public readonly semanticSimilarityScore: number,
     public readonly recencyScore: number,
     public readonly outletFitScore: number,
-    public readonly angleCoverageScore: number,
-    public readonly consistencyScore: number,
   ) {}
 
   static fromDomain(
@@ -20,8 +18,6 @@ export class ReporterScoreBreakdownResponseDto {
       roundScore(breakdown.semanticSimilarityScore),
       roundScore(breakdown.recencyScore),
       roundScore(breakdown.outletFitScore),
-      roundScore(breakdown.angleCoverageScore),
-      roundScore(breakdown.consistencyScore),
     );
   }
 }

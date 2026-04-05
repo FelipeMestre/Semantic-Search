@@ -4,6 +4,14 @@ export type OutletType = string;
 
 export type Geography = "us-only" | "us-eu-uk" | "us" | "us/uk" | "global";
 
+export interface SelectionOption<T extends string = string> {
+  id: T;
+  label: string;
+}
+
+export type OutletTypeOption = SelectionOption<OutletType>;
+export type GeographyOption = SelectionOption<Geography>;
+
 export type ScenarioId = "battery-startup" | "robotics-seed";
 export type SearchStatus = "idle" | "pending" | "success" | "error";
 
@@ -24,8 +32,6 @@ export interface ReporterScoreBreakdown {
   semanticSimilarityScore: number;
   recencyScore: number;
   outletFitScore: number;
-  angleCoverageScore: number;
-  consistencyScore: number;
 }
 
 export interface ArticleReference {
@@ -110,7 +116,6 @@ export interface Scenario {
   defaultGeographies: Geography[];
   assistantFollowUp: string;
   activeAnalystNote: string;
-  history: ScenarioHistoryItem[];
   refinementOptions: RefinementOption[];
   matches: ReporterMatch[];
 }
