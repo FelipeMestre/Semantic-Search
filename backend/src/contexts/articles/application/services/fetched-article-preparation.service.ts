@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  ARTICLE_AUTHOR_SANITIZATION_PATTERNS,
   ARTICLE_CONTENT_SANITIZER,
   ARTICLE_DISPLAY_TEXT_PATTERNS,
   ARTICLE_MINIMUM_FIELDS_VALIDATOR,
@@ -91,11 +92,27 @@ export class FetchedArticlePreparationService implements FetchedArticlePreparati
   }
 
   private sanitizeAuthorName(value: string | null | undefined): string | null {
-    return (
-      this.sanitizeDisplayText(value)
-        ?.replace(ARTICLE_NAME_NORMALIZATION_PATTERNS.LEADING_BY_PREFIX, '')
-        .trim() ?? null
-    );
+    const sanitizedValue = this.sanitizeDisplayText(value);
+
+    if (!sanitizedValue) {
+      return null;
+    }
+
+    const authorWithoutLeadingBy = sanitizedValue
+      .replace(ARTICLE_NAME_NORMALIZATION_PATTERNS.LEADING_BY_PREFIX, '')
+      .replace(ARTICLE_AUTHOR_SANITIZATION_PATTERNS.EMAIL, ' ')
+      .replace(ARTICLE_DISPLAY_TEXT_PATTERNS.COLLAPSE_WHITESPACE, ' ')
+      .trim();
+
+    const primaryAuthor = this.extractPrimaryAuthor(authorWithoutLeadingBy)
+      ?.replace(
+        ARTICLE_AUTHOR_SANITIZATION_PATTERNS.TRIM_AUTHOR_PUNCTUATION,
+        '',
+      )
+      .replace(ARTICLE_DISPLAY_TEXT_PATTERNS.COLLAPSE_WHITESPACE, ' ')
+      .trim();
+
+    return primaryAuthor && primaryAuthor.length > 0 ? primaryAuthor : null;
   }
 
   private sanitizeOptionalDisplayText(
@@ -117,5 +134,65 @@ export class FetchedArticlePreparationService implements FetchedArticlePreparati
       .trim();
 
     return sanitizedValue.length > 0 ? sanitizedValue : null;
+  }
+
+  private extractPrimaryAuthor(value: string): string | null {
+    const byPipe = this.takeFirstSegment(
+      value,
+      ARTICLE_AUTHOR_SANITIZATION_PATTERNS.PIPE_SEPARATOR,
+    );
+
+    const bySemicolon = this.takeFirstSegment(
+      byPipe,
+      ARTICLE_AUTHOR_SANITIZATION_PATTERNS.SEMICOLON_SEPARATOR,
+    );
+
+    const bySlash = this.takeFirstSegment(
+      bySemicolon,
+      ARTICLE_AUTHOR_SANITIZATION_PATTERNS.SLASH_SEPARATOR,
+    );
+
+    const byAnd = this.takeFirstSegment(
+      bySlash,
+      ARTICLE_AUTHOR_SANITIZATION_PATTERNS.AND_SEPARATOR,
+    );
+
+    return this.takeFirstCommaSeparatedAuthor(byAnd);
+  }
+
+  private takeFirstSegment(value: string, separator: RegExp): string {
+    const [firstSegment] = value.split(separator);
+
+    return firstSegment?.trim() || value;
+  }
+
+  private takeFirstCommaSeparatedAuthor(value: string): string {
+    const authorParts = value
+      .split(ARTICLE_AUTHOR_SANITIZATION_PATTERNS.COMMA_SEPARATOR)
+      .map((authorPart) => authorPart.trim())
+      .filter((authorPart) => authorPart.length > 0);
+
+    if (authorParts.length <= 1) {
+      return value;
+    }
+
+    if (authorParts.length > 2) {
+      return authorParts[0] as string;
+    }
+
+    const [leftAuthor, rightAuthor] = authorParts;
+
+    if (
+      this.looksLikeFullAuthorName(leftAuthor as string) &&
+      this.looksLikeFullAuthorName(rightAuthor as string)
+    ) {
+      return leftAuthor as string;
+    }
+
+    return value;
+  }
+
+  private looksLikeFullAuthorName(value: string): boolean {
+    return value.split(/\s+/u).filter((part) => part.length > 0).length >= 2;
   }
 }

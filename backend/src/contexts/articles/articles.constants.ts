@@ -222,6 +222,16 @@ export const ARTICLE_AUTHOR_PLACEHOLDERS = [
   'admin',
 ] as const;
 
+export const ARTICLE_AUTHOR_SANITIZATION_PATTERNS = {
+  EMAIL: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/giu,
+  PIPE_SEPARATOR: /\s*\|\s*/u,
+  SEMICOLON_SEPARATOR: /\s*;\s*/u,
+  SLASH_SEPARATOR: /\s*\/\s*/u,
+  AND_SEPARATOR: /\s+(?:and|&)\s+/iu,
+  COMMA_SEPARATOR: /\s*,\s*/u,
+  TRIM_AUTHOR_PUNCTUATION: /^[|,;:/\s-]+|[|,;:/\s-]+$/gu,
+} as const;
+
 export const NEWSAPI_PROVIDER_NAME = ARTICLE_PROVIDER_NAMES.NEWSAPI;
 
 export const NEWSAPI_ENVIRONMENT_VARIABLES = {
