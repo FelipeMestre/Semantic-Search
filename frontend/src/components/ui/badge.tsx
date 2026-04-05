@@ -16,7 +16,7 @@ export function Badge({ className, tone = "neutral", ...props }: BadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-1 text-[0.64rem] font-semibold uppercase tracking-[0.12em]",
+        "inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-center text-[0.64rem] font-semibold uppercase tracking-[0.12em]",
         toneStyles[tone],
         className,
       )}

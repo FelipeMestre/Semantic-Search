@@ -23,28 +23,33 @@ export function ArticleReferenceList({ articles }: ArticleReferenceListProps) {
             href={article.href}
             target="_blank"
             rel="noreferrer"
-            className="block rounded-[18px] bg-surface-low px-4 py-3 transition-colors hover:bg-surface-high"
+            className="block min-w-0 max-w-full rounded-[18px] bg-surface-low px-4 py-3 transition-colors hover:bg-surface-high"
           >
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-              <p className="min-w-0 flex-1 text-sm font-medium text-ink">
+              <p className="min-w-0 flex-1 break-words text-sm font-medium text-ink">
                 {article.title}
               </p>
-              <span className="text-[0.68rem] uppercase tracking-[0.1em] text-ink-subtle">
+              <span className="shrink-0 text-[0.68rem] uppercase tracking-[0.1em] text-ink-subtle">
                 {formatDate(article.publishedAt)}
               </span>
             </div>
-            <div className="mt-1.5 text-xs font-medium text-secondary">
+            <div className="mt-1.5 break-words text-xs font-medium text-secondary">
               {article.outlet}
             </div>
             {article.description ? (
-              <p className="mt-2 text-sm leading-6 text-ink-muted">
+              <p className="mt-2 break-words text-sm leading-6 text-ink-muted">
                 {article.description}
               </p>
             ) : null}
             {article.topics.length > 0 ? (
               <div className="mt-3 flex flex-wrap gap-2">
                 {article.topics.slice(0, 4).map((topic) => (
-                  <Badge key={`${article.id}-${topic}`}>{topic}</Badge>
+                  <Badge
+                    key={`${article.id}-${topic}`}
+                    className="max-w-full whitespace-normal break-words text-center"
+                  >
+                    {topic}
+                  </Badge>
                 ))}
               </div>
             ) : null}

@@ -176,20 +176,6 @@ export const scenarios: Record<ScenarioId, Scenario> = {
       "Great. To help me narrow this down, what types of outlets and geography are you targeting?",
     activeAnalystNote:
       "I’ve focused the matches on climate and sustainable energy reporters. The current ranking prefers journalists who cover supply chains or Series B funding rounds.",
-    history: [
-      {
-        id: "hist-1",
-        title: "Climate-tech weighting applied",
-        content:
-          "The shortlist is leaning toward reporters who regularly connect battery innovation to climate infrastructure, industrial decarbonization, and EV supply-chain resilience.",
-      },
-      {
-        id: "hist-2",
-        title: "Newsletter-first writers excluded",
-        content:
-          "Writers whose recent coverage is mostly short-form newsletter commentary were pushed down so the list favors staff reporters publishing fuller sourced stories.",
-      },
-    ],
     refinementOptions: batteryRefinements,
     matches: [
       match(
@@ -620,20 +606,6 @@ export const scenarios: Record<ScenarioId, Scenario> = {
       "Understood. Tell me which outlet types and geographies should steer the list so I can focus on the right robotics and restaurant-tech reporters.",
     activeAnalystNote:
       "The list is tuned toward robotics and hospitality operators. I’m down-ranking outlets that frame automation as novelty rather than operational infrastructure.",
-    history: [
-      {
-        id: "hist-r1",
-        title: "Robotics trade press favored",
-        content:
-          "The ranking now emphasizes trade and operator-focused outlets covering restaurant automation, labor efficiency, and robotics deployments instead of general tech trend pieces.",
-      },
-      {
-        id: "hist-r2",
-        title: "Hype-oriented outlets down-ranked",
-        content:
-          "Coverage that frames service robotics as novelty or spectacle was deprioritized so the shortlist stays aligned with reporters interested in operational outcomes and adoption signals.",
-      },
-    ],
     refinementOptions: roboticsRefinements,
     matches: [
       match(

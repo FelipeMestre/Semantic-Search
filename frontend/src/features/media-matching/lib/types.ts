@@ -118,7 +118,6 @@ export interface Scenario {
   defaultGeographies: Geography[];
   assistantFollowUp: string;
   activeAnalystNote: string;
-  history: ScenarioHistoryItem[];
   refinementOptions: RefinementOption[];
   matches: ReporterMatch[];
 }

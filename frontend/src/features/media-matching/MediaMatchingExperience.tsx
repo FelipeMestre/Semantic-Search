@@ -36,15 +36,18 @@ function buildHistoryFromTranscript(
   return transcript
     .filter(
       (message) =>
+        message.id === "user-brief" ||
         message.id === "assistant-summary" ||
         message.id.startsWith("manual-refinement"),
     )
     .map((message) => ({
       id: message.id,
       title:
-        message.id === "assistant-summary"
-          ? "Current targeting"
-          : "Manual refinement",
+        message.id === "user-brief"
+          ? "Prompt"
+          : message.id === "assistant-summary"
+            ? "Current targeting"
+            : "Manual refinement",
       content: message.content,
     }));
 }
@@ -103,11 +106,8 @@ export function MediaMatchingExperience({
   const isSearching = state.searchStatus === "pending" || isPending;
 
   const history = useMemo(
-    () => [
-      ...activeScenario.history,
-      ...buildHistoryFromTranscript(state.transcript),
-    ],
-    [activeScenario.history, state.transcript],
+    () => buildHistoryFromTranscript(state.transcript),
+    [state.transcript],
   );
   const canSubmitClarifying =
     state.clarifyingAnswers.outletTypes.length > 0 &&
