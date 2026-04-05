@@ -1,10 +1,8 @@
 export interface ConversationFilters {
-  geography?: string[];
   outletTypes?: string[];
-  dateRange?: {
-    from?: string;
-    to?: string;
-  };
+  geographies?: string[];
+  focusPublications?: string;
+  competitors?: string;
 }
 
 export interface ConversationResponse {
@@ -35,10 +33,4 @@ export interface UpdateConversationRequest {
   prompt?: string;
   filters?: ConversationFilters;
   resultSnapshot?: unknown;
-}
-
-export interface ConversationDraft {
-  prompt: string;
-  filters: ConversationFilters;
-  lastSavedAt: number;
 }

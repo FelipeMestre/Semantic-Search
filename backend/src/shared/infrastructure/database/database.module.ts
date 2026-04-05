@@ -48,6 +48,8 @@ import { MikroOrmUnitOfWorkService } from './services/mikro-orm-unit-of-work.ser
     {
       provide: PERSISTED_CONVERSATION_REPOSITORY,
       useExisting: PersistedConversationRepository,
+    },
+    {
       provide: PERSISTED_COUNTRY_REPOSITORY,
       useExisting: PersistedCountryRepository,
     },

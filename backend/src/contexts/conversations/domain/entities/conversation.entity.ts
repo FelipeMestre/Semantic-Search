@@ -1,10 +1,8 @@
 export interface ConversationFilters {
-  geography?: string[];
   outletTypes?: string[];
-  dateRange?: {
-    from?: string;
-    to?: string;
-  };
+  geographies?: string[];
+  focusPublications?: string;
+  competitors?: string;
 }
 
 export class Conversation {

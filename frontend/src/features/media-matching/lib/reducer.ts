@@ -2,6 +2,7 @@ import { buildClarifyingSummary, buildSearchCompletedSummary } from "./format";
 import { canAccessFlowStep, getFlowStepsThrough } from "./flow";
 import { scenarios } from "./mock-data";
 import type {
+  ClarifyingAnswers,
   FlowStep,
   Geography,
   MediaMatchingState,
@@ -30,6 +31,14 @@ export type MediaMatchingAction =
   | { type: "searchFailed"; error: string }
   | { type: "updateManualRefinementDraft"; value: string }
   | { type: "applyManualRefinement"; applied: RefinementOption["id"][] }
+  | { type: "setConversationId"; conversationId: string }
+  | {
+      type: "restoreConversation";
+      conversationId: string;
+      brief: string;
+      clarifyingAnswers: ClarifyingAnswers;
+      reporters?: ReporterMatch[];
+    }
   | { type: "reset" };
 
 function filterAvailableOutletTypes(
@@ -48,6 +57,7 @@ function buildInitialState(
   const scenario = scenarios[scenarioId];
 
   return {
+    conversationId: null,
     flowStep: "initial",
     unlockedSteps: ["initial"],
     activeScenarioId: scenarioId,
@@ -287,6 +297,62 @@ export function createMediaMatchingReducer(
               timestampLabel: "Refinement · just now",
             },
           ],
+        };
+      }
+      case "setConversationId":
+        return { ...state, conversationId: action.conversationId };
+      case "restoreConversation": {
+        const hasResults =
+          action.reporters !== undefined && action.reporters.length > 0;
+
+        if (hasResults) {
+          const clarifyingSummary = buildClarifyingSummary(
+            action.clarifyingAnswers.outletTypes,
+            action.clarifyingAnswers.geographies,
+            action.clarifyingAnswers.focusPublications,
+            action.clarifyingAnswers.competitors,
+          );
+          const summary = buildSearchCompletedSummary(
+            clarifyingSummary,
+            action.reporters!.length,
+          );
+
+          return {
+            ...state,
+            conversationId: action.conversationId,
+            draftBrief: action.brief,
+            clarifyingAnswers: action.clarifyingAnswers,
+            flowStep: "results",
+            unlockedSteps: getFlowStepsThrough("results"),
+            searchStatus: "success",
+            serverMatches: action.reporters!,
+            resultsAreStale: false,
+            transcript: [
+              {
+                id: "user-brief",
+                role: "user" as const,
+                content: action.brief,
+                timestampLabel: "User brief · restored",
+              },
+              {
+                id: "assistant-summary",
+                role: "assistant" as const,
+                content: summary,
+                timestampLabel: "Analysis · restored",
+              },
+            ],
+          };
+        }
+
+        return {
+          ...state,
+          conversationId: action.conversationId,
+          draftBrief: action.brief,
+          clarifyingAnswers: action.clarifyingAnswers,
+          flowStep: action.brief.trim() ? "clarifying" : "initial",
+          unlockedSteps: action.brief.trim()
+            ? getFlowStepsThrough("clarifying")
+            : ["initial"],
         };
       }
       case "reset":

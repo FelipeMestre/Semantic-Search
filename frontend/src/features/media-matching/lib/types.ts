@@ -21,6 +21,7 @@ export interface StoryBrief {
 }
 
 export interface MatchingSearchInput {
+  conversationId?: string;
   brief: string;
   outletTypes: OutletType[];
   geographies: Geography[];
@@ -121,6 +122,7 @@ export interface Scenario {
 }
 
 export interface MediaMatchingState {
+  conversationId: string | null;
   flowStep: FlowStep;
   unlockedSteps: FlowStep[];
   activeScenarioId: ScenarioId;

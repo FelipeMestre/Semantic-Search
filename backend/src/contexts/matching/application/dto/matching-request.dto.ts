@@ -4,6 +4,7 @@ import type {
 } from '../../matching.constants';
 
 export class MatchingRequestDto {
+  conversationId?: string;
   brief!: string;
   outletTypes!: MatchingOutletType[];
   geographies!: MatchingGeography[];

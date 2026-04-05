@@ -35,7 +35,7 @@ function deriveCoveredTopics(
   return Array.from(new Set(articles.flatMap((article) => article.topics)));
 }
 
-function mapReporter(reporter: MatchingReporterApiDto): ReporterMatch {
+export function mapReporter(reporter: MatchingReporterApiDto): ReporterMatch {
   return {
     id: reporter.reporterKey,
     name: reporter.reporterName,

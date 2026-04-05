@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DatabaseModule } from '../../shared/infrastructure/database/database.module';
 import {
   MATCHING_EXECUTION_SERVICE,
   MATCHING_REQUEST_VALIDATOR,
@@ -10,6 +11,7 @@ import { MatchingRankingService } from './domain/services/matching-ranking.servi
 import { MatchingController } from './presentation/http/controllers/matching.controller';
 
 @Module({
+  imports: [DatabaseModule],
   controllers: [MatchingController],
   providers: [
     MatchingExecutionService,
