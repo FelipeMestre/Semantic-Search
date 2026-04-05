@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useReducer, useRef, useTransition } from "react";
+import { useEffect, useMemo, useReducer, useRef, useTransition, useCallback } from "react";
 import { Carousel, CarouselSlide } from "@/components/ui/carousel";
 import {
   createConversation,
