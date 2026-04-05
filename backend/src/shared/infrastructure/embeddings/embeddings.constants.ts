@@ -20,3 +20,8 @@ export const OPENAI_EMBEDDINGS_ERROR_MESSAGES = {
     'Embeddings input texts must contain at least one non-empty text',
   INVALID_RESPONSE: 'OpenAI embeddings provider returned an invalid response',
 } as const;
+
+export const EMBEDDINGS_MODULE_ERROR_MESSAGES = {
+  MULTIPLE_REGISTRATIONS:
+    'EmbeddingsModule.forRoot() can only be called once. Import it only in AppModule.',
+} as const;

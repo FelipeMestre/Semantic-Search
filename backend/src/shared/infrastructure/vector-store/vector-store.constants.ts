@@ -48,3 +48,8 @@ export const AWS_S3_VECTORS_ERROR_MESSAGES = {
     'AWS S3 Vectors returned a query result without a key',
   UNEXPECTED_UPSTREAM_ERROR: 'Unexpected AWS S3 Vectors upstream error',
 } as const;
+
+export const VECTOR_STORE_MODULE_ERROR_MESSAGES = {
+  MULTIPLE_REGISTRATIONS:
+    'VectorStoreModule.forRoot() can only be called once. Import it only in AppModule.',
+} as const;

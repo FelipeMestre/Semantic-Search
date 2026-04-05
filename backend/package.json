@@ -16,14 +16,27 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/jest/bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "db:cli": "node --import tsx ./node_modules/@mikro-orm/cli/cli.js --config ./mikro-orm.config.ts",
+    "db:migration:create": "pnpm db:cli migration:create",
+    "db:migration:create:blank": "pnpm db:cli migration:create --blank",
+    "db:migration:up": "pnpm db:cli migration:up",
+    "db:migration:down": "pnpm db:cli migration:down",
+    "db:migration:list": "pnpm db:cli migration:list",
+    "db:migration:pending": "pnpm db:cli migration:pending",
+    "db:migration:up:docker": "docker compose -f ../docker-compose.yml exec backend pnpm db:migration:up"
   },
   "engines": {
     "npm": ">=10.0.0",
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   },
   "dependencies": {
     "@aws-sdk/client-s3vectors": "^3.1024.0",
+    "@mikro-orm/cli": "^7.0.8",
+    "@mikro-orm/core": "^7.0.8",
+    "@mikro-orm/migrations": "^7.0.8",
+    "@mikro-orm/nestjs": "^7.0.1",
+    "@mikro-orm/postgresql": "^7.0.8",
     "@nestjs/common": "^11.0.17",
     "@nestjs/core": "^11.0.1",
     "@nestjs/platform-express": "^11.1.11",
@@ -56,6 +69,7 @@
     "ts-loader": "^9.5.2",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
+    "tsx": "^4.21.0",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.20.0"
   },
