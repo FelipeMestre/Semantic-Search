@@ -30,7 +30,6 @@ import {
   type ReporterArticleCandidate,
 } from '../../domain/services/matching-ranking.service';
 import { MatchExplanationService } from '../../domain/services/match-explanation.service';
-import { BriefTopicExtractionService } from '../../domain/services/brief-topic-extraction.service';
 import { normalizeCountryCode } from '../../../../shared/utils/country.util';
 import { splitCommaSeparatedList } from '../../../../shared/utils/text-normalization.util';
 
@@ -60,7 +59,6 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
     private readonly infrastructureLogger: InfrastructureLoggerContract,
     private readonly matchingRankingService: MatchingRankingService,
     private readonly matchExplanationService: MatchExplanationService,
-    private readonly briefTopicExtractionService: BriefTopicExtractionService,
   ) {}
 
   async execute(request: MatchingRequestDto): Promise<MatchingResultDto> {
@@ -138,13 +136,9 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
     });
 
     const reporterGroups = this.groupByReporter(filteredCandidates);
-    const briefTopics = this.briefTopicExtractionService.extractTopics(
-      normalizedRequest.brief,
-    );
     const reporters = Array.from(reporterGroups.values())
       .map((group) => {
         const rankedReporter = this.matchingRankingService.rankReporter({
-          brief: normalizedRequest.brief,
           requestedOutletTypes: normalizedRequest.outletTypes,
           reporterKey: group.reporterKey,
           reporterName: group.reporterName,
@@ -157,7 +151,6 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
         return rankedReporter.withWhyMatched(
           this.matchExplanationService.buildWhyMatched(
             rankedReporter,
-            briefTopics,
             normalizedRequest.outletTypes,
           ),
         );

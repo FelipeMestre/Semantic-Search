@@ -9,20 +9,10 @@ import type { ReporterMatch } from '../entities/reporter-match.entity';
 export class MatchExplanationService {
   buildWhyMatched(
     reporterMatch: ReporterMatch,
-    briefTopics: string[],
     requestedOutletTypes: MatchingOutletType[],
   ): string[] {
     const reasons: string[] = [];
     const topArticle = reporterMatch.articles[0];
-    const overlappingTopics = reporterMatch.coveredTopics.filter((topic) =>
-      briefTopics.includes(topic),
-    );
-
-    if (overlappingTopics.length > 0) {
-      reasons.push(
-        `Covers ${overlappingTopics.slice(0, 3).join(', ')} in the reporter's most relevant recent articles.`,
-      );
-    }
 
     if (topArticle) {
       reasons.push(
@@ -30,6 +20,12 @@ export class MatchExplanationService {
           topArticle.publishedAt,
         )}.`,
       );
+
+      if (topArticle.recencyScore >= 0.8) {
+        reasons.push(
+          'Recent coverage strengthens the relevance of this match.',
+        );
+      }
     }
 
     if (requestedOutletTypes.length > 0) {
@@ -37,15 +33,6 @@ export class MatchExplanationService {
         reporterMatch.outletTypes.includes(requestedOutletTypes[0])
           ? 'Matches the preferred outlet type for this search.'
           : 'Matches an allowed secondary outlet type for this search.',
-      );
-    }
-
-    if (
-      reasons.length < MATCHING_LIMITS.MAX_WHY_MATCHED_REASONS &&
-      reporterMatch.scoreBreakdown.consistencyScore >= 0.6
-    ) {
-      reasons.push(
-        'Shows consistent topic coverage across the reporter’s strongest supporting articles.',
       );
     }
 
