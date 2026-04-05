@@ -1,6 +1,6 @@
 import { buildClarifyingSummary, buildSearchCompletedSummary } from "./format";
 import { canAccessFlowStep, getFlowStepsThrough } from "./flow";
-import { scenarios } from "./mock-data";
+import { scenarios } from "./scenario-config";
 import type {
   ClarifyingAnswers,
   FlowStep,
@@ -78,7 +78,7 @@ function buildInitialState(
         [...scenario.defaultOutletTypes],
         availableOutletTypeIds,
       ),
-      geographies: [...scenario.defaultGeographies],
+      geographies: normalizeSingleSelection([...scenario.defaultGeographies]),
       focusPublications: "",
       competitors: "",
     },
@@ -107,6 +107,16 @@ function toggleValue<T extends string>(values: T[], value: T) {
 
 function unique<T>(values: T[]) {
   return Array.from(new Set(values));
+}
+
+function normalizeSingleSelection<T extends string>(values: T[]) {
+  const uniqueValues = unique(values);
+
+  return uniqueValues.length > 0 ? [uniqueValues[0] as T] : [];
+}
+
+function setSingleValue<T extends string>(values: T[], value: T) {
+  return values.length === 1 && values[0] === value ? values : [value];
 }
 
 function getBaseFlowTranscript(state: MediaMatchingState) {
@@ -220,7 +230,7 @@ export function createMediaMatchingReducer(
       case "toggleGeography":
         return updateClarifyingAnswers(state, {
           ...state.clarifyingAnswers,
-          geographies: toggleValue(
+          geographies: setSingleValue(
             state.clarifyingAnswers.geographies,
             action.value,
           ),
@@ -383,13 +393,19 @@ export function createMediaMatchingReducer(
         const hasResults =
           action.reporters !== undefined && action.reporters.length > 0;
         const restoredRefinements = action.refinements ?? [];
+        const restoredClarifyingAnswers = {
+          ...action.clarifyingAnswers,
+          geographies: normalizeSingleSelection(
+            action.clarifyingAnswers.geographies,
+          ),
+        };
 
         if (hasResults) {
           const clarifyingSummary = buildClarifyingSummary(
-            action.clarifyingAnswers.outletTypes,
-            action.clarifyingAnswers.geographies,
-            action.clarifyingAnswers.focusPublications,
-            action.clarifyingAnswers.competitors,
+            restoredClarifyingAnswers.outletTypes,
+            restoredClarifyingAnswers.geographies,
+            restoredClarifyingAnswers.focusPublications,
+            restoredClarifyingAnswers.competitors,
           );
           const summary = buildSearchCompletedSummary(
             clarifyingSummary,
@@ -412,7 +428,7 @@ export function createMediaMatchingReducer(
             conversationId: action.conversationId,
             conversationError: null,
             draftBrief: action.brief,
-            clarifyingAnswers: action.clarifyingAnswers,
+            clarifyingAnswers: restoredClarifyingAnswers,
             flowStep: "results",
             unlockedSteps: getFlowStepsThrough("results"),
             searchStatus: "success",
@@ -444,7 +460,7 @@ export function createMediaMatchingReducer(
           conversationId: action.conversationId,
           conversationError: null,
           draftBrief: action.brief,
-          clarifyingAnswers: action.clarifyingAnswers,
+          clarifyingAnswers: restoredClarifyingAnswers,
           flowStep: action.brief.trim() ? "clarifying" : "initial",
           unlockedSteps: action.brief.trim()
             ? getFlowStepsThrough("clarifying")

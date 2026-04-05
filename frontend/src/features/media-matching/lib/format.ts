@@ -1,5 +1,5 @@
 import { formatGeography } from "./geography";
-import type { Geography, OutletType, RefinementOption } from "./types";
+import type { Geography, OutletType } from "./types";
 
 const outletTypeLabels: Record<string, string> = {
   "national-business-tech": "National business/tech",
@@ -74,14 +74,4 @@ export function buildSearchCompletedSummary(
   }
 
   return segments.join(" • ");
-}
-
-export function buildManualRefinementAcknowledgement(
-  applied: RefinementOption["id"][],
-) {
-  if (!applied.length) {
-    return "Logged your refinement note. I kept the current ranking but saved the note in the conversation history.";
-  }
-
-  return `Applied refinement signals: ${applied.map(slugToLabel).join(", ")}. The ranking now reflects those editorial preferences.`;
 }

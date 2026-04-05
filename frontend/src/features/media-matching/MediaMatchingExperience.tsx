@@ -11,7 +11,7 @@ import type {
   MatchingSearchActionResult,
 } from "./lib/matching-contracts";
 import { mapReporter } from "./lib/matching-mappers";
-import { getScenarioList } from "./lib/mock-data";
+import { getScenarioList } from "./lib/scenario-config";
 import {
   buildMatchingSearchInput,
   createMatchingSearchKey,

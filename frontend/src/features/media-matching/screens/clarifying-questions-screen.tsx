@@ -11,7 +11,7 @@ import { SectionTitle } from "@/components/ui/section-title";
 import { SurfaceCard } from "@/components/ui/surface-card";
 import { TextField } from "@/components/ui/text-field";
 import { ClarifyingQuestionCard } from "../components/clarifying-question-card";
-import { geographyOptions } from "../lib/mock-data";
+import { geographyOptions } from "../lib/scenario-config";
 
 interface ClarifyingQuestionsScreenProps {
   answers: ClarifyingAnswers;
@@ -44,7 +44,7 @@ export function ClarifyingQuestionsScreen({
 }: ClarifyingQuestionsScreenProps) {
   const helperMessage = showStaleNotice
     ? "Your previous shortlist is out of date. Run the search again to refresh the results with the latest brief or filters."
-    : "Please select at least one outlet type and one geography to continue.";
+    : "Please select at least one outlet type and one geography option to continue.";
 
   return (
     <section className="mx-auto flex w-full max-w-[980px] flex-col gap-8 pb-12">
@@ -85,7 +85,7 @@ export function ClarifyingQuestionsScreen({
         <ClarifyingQuestionCard
           label="Geography"
           title="Where should the journalist search concentrate?"
-          description="Use geography to pull in the right mix of US, EU/UK, and global coverage."
+          description="Select one geography to focus the shortlist on either US-only, US + EU/UK, or global coverage."
           options={geographyOptions}
           selected={answers.geographies}
           onToggle={onToggleGeography}

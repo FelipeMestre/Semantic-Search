@@ -1,10 +1,8 @@
-import { matchesGeographySelection } from "./geography";
-import { buildManualRefinementAcknowledgement } from "./format";
-import { scenarios } from "./mock-data";
+import { formatCountryCode, matchesGeographySelection } from "./geography";
+import { scenarios } from "./scenario-config";
 import {
   REFINEMENT_IDS,
   type MediaMatchingState,
-  type RefinementOption,
   type ReporterMatch,
   type Scenario,
 } from "./types";
@@ -158,31 +156,6 @@ export function getVisibleMatches(state: MediaMatchingState): ReporterMatch[] {
     .sort((a, b) => b.score - a.score);
 }
 
-export function inferRefinementsFromText(
-  value: string,
-  scenario: Scenario,
-): RefinementOption["id"][] {
-  const terms = tokenize(value);
-
-  return scenario.refinementOptions
-    .filter((option) =>
-      option.keywords.some((keyword) => terms.includes(keyword)),
-    )
-    .map((option) => option.id);
-}
-
-export function buildRefinementAcknowledgement(
-  value: string,
-  scenario: Scenario,
-) {
-  const applied = inferRefinementsFromText(value, scenario);
-
-  return {
-    applied,
-    message: buildManualRefinementAcknowledgement(applied),
-  };
-}
-
 function csvEscape(value: string) {
   return `"${value.replaceAll('"', '""')}"`;
 }
@@ -192,7 +165,7 @@ export function buildCsv(matches: ReporterMatch[]) {
     "Reporter",
     "Outlet",
     "Outlet Types",
-    "Country Code",
+    "Outlet Country",
     "Score",
     "Why Matched",
     "Covered Topics",
@@ -203,7 +176,7 @@ export function buildCsv(matches: ReporterMatch[]) {
     match.name,
     match.outlet,
     match.outletTypes.join(" | "),
-    match.countryCode ?? "",
+    match.countryCode ? formatCountryCode(match.countryCode) : "",
     String(match.score),
     match.whyMatched.join(" | "),
     match.coveredTopics.join(" | "),
