@@ -1,8 +1,11 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../shared/infrastructure/database/database.module';
+import { NewsApiClient } from '../../shared/infrastructure/dataProvider/newsapi/newsapi.client';
+import { NewsApiProvider } from '../../shared/infrastructure/dataProvider/newsapi/newsapi.provider';
 import {
   ARTICLE_BATCH_DEDUPLICATION_SERVICE,
   ARTICLE_CONTENT_SANITIZER,
+  ARTICLE_INGESTION_ORCHESTRATOR,
   ARTICLE_INGESTION_SERVICE,
   ARTICLE_MINIMUM_FIELDS_VALIDATOR,
   ARTICLE_PREPARATION_SERVICE,
@@ -17,6 +20,7 @@ import {
 import { ArticlesBatchDeduplicationService } from './application/services/articles-batch-deduplication.service';
 import { ArticlesPersistenceService } from './application/services/articles-persistence.service';
 import { ArticleIngestionOrchestrator } from './application/services/article-ingestion-orchestrator.service';
+import { ArticleIngestionService } from './application/services/article-ingestion.service';
 import { FetchedArticlePreparationService } from './application/services/fetched-article-preparation.service';
 import { IngestArticlesRequestValidator } from './application/services/ingest-articles-request-validator.service';
 import { AuthorNameNormalizer } from './domain/services/author-name-normalizer.service';
@@ -25,8 +29,6 @@ import { ArticleMinimumFieldsValidator } from './domain/services/article-minimum
 import { ArticleUrlCanonicalizer } from './domain/services/article-url-canonicalizer.service';
 import { MediaOutletNameNormalizer } from './domain/services/media-outlet-name-normalizer.service';
 import { FetchNewsCoordinator } from './infrastructure/fetch-news-coordinator/fetch-news.coordinator';
-import { NewsApiClient } from './infrastructure/providers/newsapi/newsapi.client';
-import { NewsApiProvider } from './infrastructure/providers/newsapi/newsapi.provider';
 import { ArticlesController } from './presentation/http/controllers/articles.controller';
 
 @Module({
@@ -42,6 +44,7 @@ import { ArticlesController } from './presentation/http/controllers/articles.con
     ArticlesBatchDeduplicationService,
     ArticlesPersistenceService,
     ArticleIngestionOrchestrator,
+    ArticleIngestionService,
     IngestArticlesRequestValidator,
     FetchNewsCoordinator,
     NewsApiClient,
@@ -88,8 +91,12 @@ import { ArticlesController } from './presentation/http/controllers/articles.con
       useExisting: FetchNewsCoordinator,
     },
     {
-      provide: ARTICLE_INGESTION_SERVICE,
+      provide: ARTICLE_INGESTION_ORCHESTRATOR,
       useExisting: ArticleIngestionOrchestrator,
+    },
+    {
+      provide: ARTICLE_INGESTION_SERVICE,
+      useExisting: ArticleIngestionService,
     },
     {
       provide: INGEST_ARTICLES_REQUEST_VALIDATOR,

@@ -76,6 +76,15 @@ export class PersistedMediaOutletSynonymRepository
         id: entity.mediaOutlet.id,
         name: entity.mediaOutlet.name,
         normalizedName: entity.mediaOutlet.normalizedName,
+        homepageUrl: entity.mediaOutlet.homepageUrl,
+        normalizedDomain: entity.mediaOutlet.normalizedDomain,
+        country: entity.mediaOutlet.country
+          ? {
+              id: entity.mediaOutlet.country.id,
+              code: entity.mediaOutlet.country.code,
+              name: entity.mediaOutlet.country.name,
+            }
+          : null,
       },
     };
   }
@@ -121,6 +130,7 @@ export class PersistedMediaOutletSynonymRepository
     return this.entityManager
       .createQueryBuilder(MediaOutletSynonymEntity, 'mediaOutletSynonym')
       .select('*')
-      .leftJoinAndSelect('mediaOutletSynonym.mediaOutlet', 'mediaOutlet');
+      .leftJoinAndSelect('mediaOutletSynonym.mediaOutlet', 'mediaOutlet')
+      .leftJoinAndSelect('mediaOutlet.country', 'country');
   }
 }

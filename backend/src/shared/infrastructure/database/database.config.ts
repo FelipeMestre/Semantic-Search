@@ -9,8 +9,12 @@ import {
 import { ArticleEntity } from './entities/article.entity';
 import { AuthorEntity } from './entities/author.entity';
 import { ConversationEntity } from './entities/conversation.entity';
+import { CountryEntity } from './entities/country.entity';
+import { MediaOutletOutletTypeEntity } from './entities/media-outlet-outlet-type.entity';
+import { MediaOutletSourceEntity } from './entities/media-outlet-source.entity';
 import { MediaOutletEntity } from './entities/media-outlet.entity';
 import { MediaOutletSynonymEntity } from './entities/media-outlet-synonym.entity';
+import { OutletTypeEntity } from './entities/outlet-type.entity';
 
 const databaseUrl =
   process.env[DATABASE_ENVIRONMENT_VARIABLES.DATABASE_SERVICE_URL];
@@ -26,8 +30,12 @@ export const databaseConfig = defineConfig({
     ArticleEntity,
     AuthorEntity,
     ConversationEntity,
+    CountryEntity,
+    OutletTypeEntity,
     MediaOutletEntity,
     MediaOutletSynonymEntity,
+    MediaOutletSourceEntity,
+    MediaOutletOutletTypeEntity,
     join(process.cwd(), DATABASE_MIKRO_ORM_PATHS.ENTITIES_JS),
   ],
   entitiesTs: [join(process.cwd(), DATABASE_MIKRO_ORM_PATHS.ENTITIES_TS)],

@@ -15,10 +15,20 @@ export class PreparedFetchedArticleDto {
     public readonly content: string,
   ) {}
 
-  toArticle(sourceName = this.sourceName, author = this.author): Article {
+  toArticle(
+    sourceName = this.sourceName,
+    author = this.author,
+    outletTypes: string[] = [],
+    topics: string[] = [],
+    countryCode: string | null = null,
+  ): Article {
     return new Article(
       this.sourceId,
       sourceName,
+      this.normalizedSourceName,
+      outletTypes,
+      topics,
+      countryCode,
       author,
       this.title,
       this.description,

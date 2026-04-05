@@ -124,7 +124,8 @@ export abstract class MikroOrmRepository<
     source: TDomain,
   ): void;
 
-  protected buildLogMetadata(_entity: TDomain): Record<string, unknown> {
+  protected buildLogMetadata(entity: TDomain): Record<string, unknown> {
+    void entity;
     return {};
   }
 

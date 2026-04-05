@@ -1,3 +1,5 @@
+import { NEWSAPI_PROVIDER_NAME } from '../../shared/infrastructure/dataProvider/newsapi/newsapi.constants';
+
 export const ARTICLE_PROVIDERS_TOKEN_DESCRIPTION = 'ARTICLE_PROVIDERS';
 export const ARTICLE_PROVIDERS = Symbol(ARTICLE_PROVIDERS_TOKEN_DESCRIPTION);
 
@@ -11,6 +13,12 @@ export const ARTICLE_INGESTION_SERVICE_TOKEN_DESCRIPTION =
   'ARTICLE_INGESTION_SERVICE';
 export const ARTICLE_INGESTION_SERVICE = Symbol(
   ARTICLE_INGESTION_SERVICE_TOKEN_DESCRIPTION,
+);
+
+export const ARTICLE_INGESTION_ORCHESTRATOR_TOKEN_DESCRIPTION =
+  'ARTICLE_INGESTION_ORCHESTRATOR';
+export const ARTICLE_INGESTION_ORCHESTRATOR = Symbol(
+  ARTICLE_INGESTION_ORCHESTRATOR_TOKEN_DESCRIPTION,
 );
 
 export const INGEST_ARTICLES_REQUEST_VALIDATOR_TOKEN_DESCRIPTION =
@@ -68,7 +76,7 @@ export const ARTICLES_PERSISTENCE_SERVICE = Symbol(
 );
 
 export const ARTICLE_PROVIDER_NAMES = {
-  NEWSAPI: 'newsapi',
+  NEWSAPI: NEWSAPI_PROVIDER_NAME,
 } as const;
 
 export type ArticleProviderName =
@@ -84,8 +92,8 @@ export type IngestArticlesDateField =
 
 export const INGEST_ARTICLES_VALIDATION_PATTERNS = {
   ISO_8601_DATE_OR_DATETIME:
-    /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+\-]\d{2}:\d{2})?)?$/,
-  TIMEZONE_SUFFIX: /(?:Z|[+\-]\d{2}:\d{2})$/,
+    /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})?)?$/,
+  TIMEZONE_SUFFIX: /(?:Z|[+-]\d{2}:\d{2})$/,
 } as const;
 
 export const INGEST_ARTICLES_DATE_TOKENS = {
@@ -222,7 +230,15 @@ export const ARTICLE_AUTHOR_PLACEHOLDERS = [
   'admin',
 ] as const;
 
-export const NEWSAPI_PROVIDER_NAME = ARTICLE_PROVIDER_NAMES.NEWSAPI;
+export const ARTICLE_AUTHOR_SANITIZATION_PATTERNS = {
+  EMAIL: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/giu,
+  PIPE_SEPARATOR: /\s*\|\s*/u,
+  SEMICOLON_SEPARATOR: /\s*;\s*/u,
+  SLASH_SEPARATOR: /\s*\/\s*/u,
+  AND_SEPARATOR: /\s+(?:and|&)\s+/iu,
+  COMMA_SEPARATOR: /\s*,\s*/u,
+  TRIM_AUTHOR_PUNCTUATION: /^[|,;:/\s-]+|[|,;:/\s-]+$/gu,
+} as const;
 
 export const NEWSAPI_ENVIRONMENT_VARIABLES = {
   API_KEY: 'NEWSAPI_API_KEY',

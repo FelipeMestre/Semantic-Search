@@ -61,6 +61,41 @@ export class AwsS3VectorsService implements VectorStoreProviderContract {
           startIndex,
           startIndex + AWS_S3_VECTORS_LIMITS.PUT_BATCH_MAX,
         );
+        const batchDiagnostics = vectorsBatch.map((vectorItem) =>
+          this.buildVectorInsertDiagnostic(vectorItem),
+        );
+        const invalidMetadataCandidates = batchDiagnostics.filter(
+          (diagnostic) => diagnostic.emptyArrayMetadataFields.length > 0,
+        );
+
+        this.infrastructureLogger.info({
+          module: LOGGING_MODULE_NAMES.VECTOR_STORE,
+          operation: LOGGING_OPERATIONS.PUT_VECTORS,
+          entity: 'vector',
+          status: LOGGING_STATUSES.STARTED,
+          count: vectorsBatch.length,
+          metadata: {
+            batchStartIndex: startIndex,
+            batchDiagnostics,
+          },
+          message: 'Preparing vector batch payload for S3 Vectors.',
+        });
+
+        if (invalidMetadataCandidates.length > 0) {
+          this.infrastructureLogger.warn({
+            module: LOGGING_MODULE_NAMES.VECTOR_STORE,
+            operation: LOGGING_OPERATIONS.PUT_VECTORS,
+            entity: 'vector',
+            status: LOGGING_STATUSES.FAILED,
+            count: invalidMetadataCandidates.length,
+            metadata: {
+              batchStartIndex: startIndex,
+              invalidMetadataCandidates,
+            },
+            message:
+              'Detected vectors with empty-array metadata before sending to S3 Vectors.',
+          });
+        }
 
         await this.awsS3VectorsClient.putVectors(
           vectorsBatch.map((vectorItem) => this.mapPutVectorItem(vectorItem)),
@@ -80,6 +115,10 @@ export class AwsS3VectorsService implements VectorStoreProviderContract {
         });
       }
     } catch (error) {
+      const batchDiagnostics = input.vectors.map((vectorItem) =>
+        this.buildVectorInsertDiagnostic(vectorItem),
+      );
+
       this.infrastructureLogger.error(
         {
           module: LOGGING_MODULE_NAMES.VECTOR_STORE,
@@ -89,6 +128,12 @@ export class AwsS3VectorsService implements VectorStoreProviderContract {
           count: input.vectors.length,
           metadata: {
             keys: input.vectors.map((vector) => vector.key),
+            batchDiagnostics,
+            invalidMetadataCandidates: batchDiagnostics.filter(
+              (diagnostic) => diagnostic.emptyArrayMetadataFields.length > 0,
+            ),
+            explicitErrorMessage:
+              error instanceof Error ? error.message : String(error),
           },
           message: 'Failed to persist vectors in S3 Vectors.',
         },
@@ -103,28 +148,85 @@ export class AwsS3VectorsService implements VectorStoreProviderContract {
     this.validateVector(input.vector);
     this.validateTopK(input.topK);
 
-    const response = await this.awsS3VectorsClient.queryVectors({
-      vector: input.vector,
-      topK: input.topK ?? AWS_S3_VECTORS_LIMITS.QUERY_TOP_K_DEFAULT,
-      filter: input.filter,
-      returnDistance:
-        input.returnDistance ?? AWS_S3_VECTORS_DEFAULTS.RETURN_DISTANCE,
-      returnMetadata:
-        input.returnMetadata ?? AWS_S3_VECTORS_DEFAULTS.RETURN_METADATA,
+    const topK = input.topK ?? AWS_S3_VECTORS_LIMITS.QUERY_TOP_K_DEFAULT;
+    const returnDistance =
+      input.returnDistance ?? AWS_S3_VECTORS_DEFAULTS.RETURN_DISTANCE;
+    const returnMetadata =
+      input.returnMetadata ?? AWS_S3_VECTORS_DEFAULTS.RETURN_METADATA;
+
+    this.infrastructureLogger.info({
+      module: LOGGING_MODULE_NAMES.VECTOR_STORE,
+      operation: LOGGING_OPERATIONS.QUERY_VECTORS,
+      entity: 'vector',
+      status: LOGGING_STATUSES.STARTED,
+      metadata: {
+        vectorLength: input.vector.length,
+        topK,
+        filter: input.filter,
+        returnDistance,
+        returnMetadata,
+      },
+      message: 'Starting vector-store query operation.',
     });
 
-    if (!response.distanceMetric || !response.vectors) {
-      throw new BadGatewayException(
-        AWS_S3_VECTORS_ERROR_MESSAGES.INVALID_QUERY_RESPONSE,
-      );
-    }
+    try {
+      const response = await this.awsS3VectorsClient.queryVectors({
+        vector: input.vector,
+        topK,
+        filter: input.filter,
+        returnDistance,
+        returnMetadata,
+      });
 
-    return {
-      distanceMetric: this.mapDistanceMetric(response.distanceMetric),
-      vectors: response.vectors.map((vector) =>
-        this.mapQueriedVectorItem(vector),
-      ),
-    };
+      if (!response.distanceMetric || !response.vectors) {
+        throw new BadGatewayException(
+          AWS_S3_VECTORS_ERROR_MESSAGES.INVALID_QUERY_RESPONSE,
+        );
+      }
+
+      const result = {
+        distanceMetric: this.mapDistanceMetric(response.distanceMetric),
+        vectors: response.vectors.map((vector) =>
+          this.mapQueriedVectorItem(vector),
+        ),
+      };
+
+      this.infrastructureLogger.info({
+        module: LOGGING_MODULE_NAMES.VECTOR_STORE,
+        operation: LOGGING_OPERATIONS.QUERY_VECTORS,
+        entity: 'vector',
+        status: LOGGING_STATUSES.SUCCEEDED,
+        count: result.vectors.length,
+        metadata: {
+          distanceMetric: result.distanceMetric,
+          returnedKeys: result.vectors.map((vector) => vector.key),
+          vectors: result.vectors,
+        },
+        message: 'Completed vector-store query operation.',
+      });
+
+      return result;
+    } catch (error) {
+      this.infrastructureLogger.error(
+        {
+          module: LOGGING_MODULE_NAMES.VECTOR_STORE,
+          operation: LOGGING_OPERATIONS.QUERY_VECTORS,
+          entity: 'vector',
+          status: LOGGING_STATUSES.FAILED,
+          metadata: {
+            vectorLength: input.vector.length,
+            topK,
+            filter: input.filter,
+            returnDistance,
+            returnMetadata,
+          },
+          message: 'Failed vector-store query operation.',
+        },
+        error,
+      );
+
+      throw error;
+    }
   }
 
   private validatePutVectorsInput(input: PutVectorsInput): void {
@@ -180,6 +282,29 @@ export class AwsS3VectorsService implements VectorStoreProviderContract {
         [AWS_S3_VECTORS_DATA_FIELDS.FLOAT32]: input.vector,
       },
       metadata: input.metadata,
+    };
+  }
+
+  private buildVectorInsertDiagnostic(
+    vectorItem: PutVectorsInput['vectors'][number],
+  ): {
+    key: string;
+    vectorLength: number;
+    metadata: PutVectorsInput['vectors'][number]['metadata'];
+    metadataKeys: string[];
+    emptyArrayMetadataFields: string[];
+  } {
+    const metadata = vectorItem.metadata;
+    const metadataEntries = metadata ? Object.entries(metadata) : [];
+
+    return {
+      key: vectorItem.key,
+      vectorLength: vectorItem.vector.length,
+      metadata,
+      metadataKeys: metadataEntries.map(([field]) => field),
+      emptyArrayMetadataFields: metadataEntries
+        .filter(([, value]) => Array.isArray(value) && value.length === 0)
+        .map(([field]) => field),
     };
   }
 
