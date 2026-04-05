@@ -33,8 +33,6 @@ function createMockScoreBreakdown(score: number): ReporterScoreBreakdown {
     semanticSimilarityScore: normalized,
     recencyScore: normalized,
     outletFitScore: normalized,
-    angleCoverageScore: normalized,
-    consistencyScore: normalized,
   };
 }
 

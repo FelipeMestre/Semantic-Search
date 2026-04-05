@@ -32,8 +32,6 @@ export interface ReporterScoreBreakdown {
   semanticSimilarityScore: number;
   recencyScore: number;
   outletFitScore: number;
-  angleCoverageScore: number;
-  consistencyScore: number;
 }
 
 export interface ArticleReference {

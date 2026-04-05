@@ -11,7 +11,6 @@ import {
   type ReporterScoreBreakdown,
   ReporterMatch,
 } from '../entities/reporter-match.entity';
-import { BriefTopicExtractionService } from './brief-topic-extraction.service';
 
 export interface ReporterArticleCandidate {
   articleKey: string;
@@ -30,7 +29,6 @@ export interface ReporterArticleCandidate {
 }
 
 interface RankReporterParams {
-  brief: string;
   requestedOutletTypes: MatchingOutletType[];
   reporterKey: string;
   reporterName: string;
@@ -42,12 +40,7 @@ interface RankReporterParams {
 
 @Injectable()
 export class MatchingRankingService {
-  constructor(
-    private readonly briefTopicExtractionService: BriefTopicExtractionService,
-  ) {}
-
   rankReporter({
-    brief,
     requestedOutletTypes,
     reporterKey,
     reporterName,
@@ -79,10 +72,6 @@ export class MatchingRankingService {
       })
       .slice(0, MATCHING_LIMITS.MAX_ARTICLES_PER_REPORTER);
 
-    const briefTopics = this.briefTopicExtractionService.extractTopics(brief);
-    const coveredTopics = Array.from(
-      new Set(matchedArticles.flatMap((article) => article.topics)),
-    );
     const scoreBreakdown: ReporterScoreBreakdown = {
       semanticSimilarityScore:
         this.calculateSemanticSimilarityScore(matchedArticles),
@@ -91,11 +80,6 @@ export class MatchingRankingService {
         outletTypes,
         requestedOutletTypes,
       ),
-      angleCoverageScore: this.calculateAngleCoverageScore(
-        briefTopics,
-        coveredTopics,
-      ),
-      consistencyScore: this.calculateConsistencyScore(matchedArticles),
     };
 
     return new ReporterMatch(
@@ -106,7 +90,6 @@ export class MatchingRankingService {
       countryCode ?? null,
       this.calculateReporterScore(scoreBreakdown),
       scoreBreakdown,
-      coveredTopics,
       [],
       matchedArticles,
     );
@@ -115,16 +98,16 @@ export class MatchingRankingService {
   calculateArticleRecencyScore(publishedAt: string): number {
     const ageInDays = this.calculateAgeInDays(publishedAt);
 
+    if (ageInDays <= 5) {
+      return MATCHING_RECENCY_SCORES.WITHIN_5_DAYS;
+    }
+
+    if (ageInDays <= 10) {
+      return MATCHING_RECENCY_SCORES.WITHIN_10_DAYS;
+    }
+
     if (ageInDays <= 30) {
       return MATCHING_RECENCY_SCORES.WITHIN_30_DAYS;
-    }
-
-    if (ageInDays <= 90) {
-      return MATCHING_RECENCY_SCORES.WITHIN_90_DAYS;
-    }
-
-    if (ageInDays <= 180) {
-      return MATCHING_RECENCY_SCORES.WITHIN_180_DAYS;
     }
 
     return MATCHING_RECENCY_SCORES.OLDER;
@@ -135,9 +118,7 @@ export class MatchingRankingService {
       MATCHING_SCORE_WEIGHTS.SEMANTIC_SIMILARITY *
         breakdown.semanticSimilarityScore +
       MATCHING_SCORE_WEIGHTS.RECENCY * breakdown.recencyScore +
-      MATCHING_SCORE_WEIGHTS.OUTLET_FIT * breakdown.outletFitScore +
-      MATCHING_SCORE_WEIGHTS.ANGLE_COVERAGE * breakdown.angleCoverageScore +
-      MATCHING_SCORE_WEIGHTS.CONSISTENCY * breakdown.consistencyScore
+      MATCHING_SCORE_WEIGHTS.OUTLET_FIT * breakdown.outletFitScore
     );
   }
 
@@ -164,45 +145,6 @@ export class MatchingRankingService {
     return outletTypes.includes(requestedOutletTypes[0]) ? 1 : 0.85;
   }
 
-  private calculateAngleCoverageScore(
-    briefTopics: string[],
-    coveredTopics: string[],
-  ): number {
-    if (briefTopics.length === 0) {
-      return 0;
-    }
-
-    const overlappingTopics = briefTopics.filter((topic) =>
-      coveredTopics.includes(topic),
-    );
-
-    return overlappingTopics.length / briefTopics.length;
-  }
-
-  private calculateConsistencyScore(articles: MatchedArticle[]): number {
-    const topicSets = articles
-      .map((article) => new Set(article.topics))
-      .filter((topicSet) => topicSet.size > 0);
-
-    if (topicSets.length === 0) {
-      return 0;
-    }
-
-    if (topicSets.length === 1) {
-      return 1;
-    }
-
-    if (topicSets.length === 2) {
-      return this.calculateJaccard(topicSets[0], topicSets[1]);
-    }
-
-    return (
-      0.5 * this.calculateJaccard(topicSets[0], topicSets[1]) +
-      0.3 * this.calculateJaccard(topicSets[0], topicSets[2]) +
-      0.2 * this.calculateJaccard(topicSets[1], topicSets[2])
-    );
-  }
-
   private calculateWeightedAverage(values: number[]): number {
     const weights = this.getNormalizedWeights(values.length);
 
@@ -217,20 +159,6 @@ export class MatchingRankingService {
     const totalWeight = weights.reduce((total, weight) => total + weight, 0);
 
     return weights.map((weight) => weight / totalWeight);
-  }
-
-  private calculateJaccard(left: Set<string>, right: Set<string>): number {
-    const union = new Set([...left, ...right]);
-
-    if (union.size === 0) {
-      return 0;
-    }
-
-    const intersectionSize = Array.from(left).filter((topic) =>
-      right.has(topic),
-    ).length;
-
-    return intersectionSize / union.size;
   }
 
   private calculateAgeInDays(publishedAt: string): number {
