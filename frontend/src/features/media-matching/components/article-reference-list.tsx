@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { ArticleReference } from "../lib/types";
 
 import { Badge } from "@/components/ui/badge";
@@ -7,7 +8,7 @@ interface ArticleReferenceListProps {
   articles: ArticleReference[];
 }
 
-export function ArticleReferenceList({ articles }: ArticleReferenceListProps) {
+export const ArticleReferenceList = memo(function ArticleReferenceList({ articles }: ArticleReferenceListProps) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
@@ -80,4 +81,4 @@ export function ArticleReferenceList({ articles }: ArticleReferenceListProps) {
       </div>
     </div>
   );
-}
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useReducer, useTransition } from "react";
+import { useCallback, useMemo, useReducer, useTransition } from "react";
 
 import { Carousel, CarouselSlide } from "@/components/ui/carousel";
 
@@ -90,7 +90,10 @@ export function MediaMatchingExperience({
   const [isPending, startTransition] = useTransition();
   const scenarios = useMemo(() => getScenarioList(), []);
   const activeScenario = useMemo(() => getActiveScenario(state), [state]);
-  const visibleMatches = useMemo(() => getVisibleMatches(state), [state]);
+  const visibleMatches = useMemo(
+    () => getVisibleMatches(state),
+    [state.serverMatches, state.clarifyingAnswers, state.activeRefinementIds],
+  );
   const activeStepIndex = useMemo(
     () => getFlowStepIndex(state.flowStep),
     [state.flowStep],
@@ -113,7 +116,7 @@ export function MediaMatchingExperience({
     state.clarifyingAnswers.outletTypes.length > 0 &&
     state.clarifyingAnswers.geographies.length > 0;
 
-  const handleExportCsv = () => {
+  const handleExportCsv = useCallback(() => {
     const csv = buildCsv(visibleMatches);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -122,9 +125,9 @@ export function MediaMatchingExperience({
     anchor.download = `${activeScenario.id}-media-matches.csv`;
     anchor.click();
     URL.revokeObjectURL(url);
-  };
+  }, [visibleMatches, activeScenario.id]);
 
-  const handleManualRefinementSubmit = () => {
+  const handleManualRefinementSubmit = useCallback(() => {
     const acknowledgement = buildRefinementAcknowledgement(
       state.manualRefinementDraft,
       activeScenario,
@@ -134,7 +137,13 @@ export function MediaMatchingExperience({
       type: "applyManualRefinement",
       applied: acknowledgement.applied,
     });
-  };
+  }, [state.manualRefinementDraft, activeScenario]);
+
+  const handleRefinementChange = useCallback(
+    (value: string) =>
+      dispatch({ type: "updateManualRefinementDraft", value }),
+    [],
+  );
 
   const handleSearchSubmit = () => {
     if (!canSubmitClarifying || isSearching) {
@@ -245,9 +254,7 @@ export function MediaMatchingExperience({
             matches={visibleMatches}
             history={history}
             refinementDraft={state.manualRefinementDraft}
-            onRefinementChange={(value) =>
-              dispatch({ type: "updateManualRefinementDraft", value })
-            }
+            onRefinementChange={handleRefinementChange}
             onRefinementSubmit={handleManualRefinementSubmit}
             onExportCsv={handleExportCsv}
           />
