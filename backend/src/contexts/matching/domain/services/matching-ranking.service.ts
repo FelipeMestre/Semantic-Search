@@ -1,8 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import type {
-  ArticleVectorGeography,
-  ArticleVectorOutletType,
-} from '../../../../shared/infrastructure/vector-store/contracts/article-vector-metadata.contract';
 import {
   MATCHING_ARTICLE_RELEVANCE_WEIGHTS,
   MATCHING_LIMITS,
@@ -23,8 +19,8 @@ export interface ReporterArticleCandidate {
   title: string;
   outletName: string;
   outletNormalizedName: string;
-  outletType: ArticleVectorOutletType;
-  geographies: ArticleVectorGeography[];
+  outletTypes: string[];
+  countryCode?: string;
   reporterName: string;
   reporterNormalizedName: string;
   description?: string;
@@ -39,8 +35,8 @@ interface RankReporterParams {
   reporterKey: string;
   reporterName: string;
   outletName: string;
-  outletType: ArticleVectorOutletType;
-  geographies: ArticleVectorGeography[];
+  outletTypes: string[];
+  countryCode?: string;
   articles: ReporterArticleCandidate[];
 }
 
@@ -56,8 +52,8 @@ export class MatchingRankingService {
     reporterKey,
     reporterName,
     outletName,
-    outletType,
-    geographies,
+    outletTypes,
+    countryCode,
     articles,
   }: RankReporterParams): ReporterMatch {
     const matchedArticles = articles
@@ -92,7 +88,7 @@ export class MatchingRankingService {
         this.calculateSemanticSimilarityScore(matchedArticles),
       recencyScore: this.calculateRecencyScore(matchedArticles),
       outletFitScore: this.calculateOutletFitScore(
-        outletType,
+        outletTypes,
         requestedOutletTypes,
       ),
       angleCoverageScore: this.calculateAngleCoverageScore(
@@ -106,8 +102,8 @@ export class MatchingRankingService {
       reporterKey,
       reporterName,
       outletName,
-      outletType,
-      geographies,
+      outletTypes,
+      countryCode ?? null,
       this.calculateReporterScore(scoreBreakdown),
       scoreBreakdown,
       coveredTopics,
@@ -158,14 +154,14 @@ export class MatchingRankingService {
   }
 
   private calculateOutletFitScore(
-    outletType: ArticleVectorOutletType,
+    outletTypes: string[],
     requestedOutletTypes: MatchingOutletType[],
   ): number {
     if (requestedOutletTypes.length === 0) {
       return 1;
     }
 
-    return requestedOutletTypes[0] === outletType ? 1 : 0.85;
+    return outletTypes.includes(requestedOutletTypes[0]) ? 1 : 0.85;
   }
 
   private calculateAngleCoverageScore(

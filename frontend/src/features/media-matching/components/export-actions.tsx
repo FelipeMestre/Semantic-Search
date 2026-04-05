@@ -1,17 +1,11 @@
 import { Button } from "@/components/ui/button";
-import { DownloadIcon, MailIcon } from "@/components/ui/icons";
+import { DownloadIcon } from "@/components/ui/icons";
 
 interface ExportActionsProps {
   onExportCsv: () => void;
-  onCopyEmailList: () => void;
-  emailCopied: boolean;
 }
 
-export function ExportActions({
-  onExportCsv,
-  onCopyEmailList,
-  emailCopied,
-}: ExportActionsProps) {
+export function ExportActions({ onExportCsv }: ExportActionsProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
@@ -21,14 +15,6 @@ export function ExportActions({
         onClick={onExportCsv}
       >
         Export CSV
-      </Button>
-      <Button
-        variant="subtle"
-        size="sm"
-        leadingIcon={<MailIcon className="size-4" />}
-        onClick={onCopyEmailList}
-      >
-        {emailCopied ? "Copied" : "Copy email list"}
       </Button>
     </div>
   );

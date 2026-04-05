@@ -1,4 +1,4 @@
-import { NEWSAPI_RESPONSE_STATUS } from '../../../../articles.constants';
+import { NEWSAPI_RESPONSE_STATUS } from '../newsapi.constants';
 
 export interface NewsApiArticleSource {
   id: string | null;
@@ -16,10 +16,25 @@ export interface NewsApiArticle {
   content: string | null;
 }
 
+export interface NewsApiSource {
+  id: string | null;
+  name: string;
+  description: string | null;
+  url: string;
+  category: string;
+  language: string;
+  country: string;
+}
+
 export interface NewsApiEverythingResponse {
   status: typeof NEWSAPI_RESPONSE_STATUS.OK;
   totalResults: number;
   articles: NewsApiArticle[];
+}
+
+export interface NewsApiSourcesResponse {
+  status: typeof NEWSAPI_RESPONSE_STATUS.OK;
+  sources: NewsApiSource[];
 }
 
 export interface NewsApiErrorResponse {
@@ -28,4 +43,10 @@ export interface NewsApiErrorResponse {
   message?: string;
 }
 
-export type NewsApiResponse = NewsApiEverythingResponse | NewsApiErrorResponse;
+export type NewsApiEverythingPayload =
+  | NewsApiEverythingResponse
+  | NewsApiErrorResponse;
+
+export type NewsApiSourcesPayload =
+  | NewsApiSourcesResponse
+  | NewsApiErrorResponse;

@@ -1,4 +1,4 @@
-import { buildClarifyingSummary } from "./format";
+import { buildClarifyingSummary, buildSearchCompletedSummary } from "./format";
 import { canAccessFlowStep, getFlowStepsThrough } from "./flow";
 import { scenarios } from "./mock-data";
 import type {
@@ -7,6 +7,7 @@ import type {
   MediaMatchingState,
   OutletType,
   RefinementOption,
+  ReporterMatch,
   ScenarioId,
 } from "./types";
 
@@ -19,7 +20,14 @@ export type MediaMatchingAction =
   | { type: "updateFocusPublications"; value: string }
   | { type: "updateCompetitors"; value: string }
   | { type: "navigateToStep"; step: FlowStep }
-  | { type: "submitClarifying" }
+  | { type: "startSearch" }
+  | {
+      type: "searchSucceeded";
+      queryKey: string;
+      reporters: ReporterMatch[];
+      querySummaryText: string;
+    }
+  | { type: "searchFailed"; error: string }
   | { type: "updateManualRefinementDraft"; value: string }
   | { type: "applyManualRefinement"; applied: RefinementOption["id"][] }
   | { type: "reset" };
@@ -41,6 +49,11 @@ function buildInitialState(scenarioId: ScenarioId): MediaMatchingState {
     transcript: [],
     activeRefinementIds: [],
     manualRefinementDraft: "",
+    searchStatus: "idle",
+    searchError: null,
+    serverMatches: [],
+    lastSuccessfulQueryKey: null,
+    resultsAreStale: false,
   };
 }
 
@@ -65,33 +78,62 @@ function getBaseFlowTranscript(state: MediaMatchingState) {
   );
 }
 
+function invalidateSearchResults(
+  state: MediaMatchingState,
+): MediaMatchingState {
+  if (state.searchStatus !== "success" && !state.resultsAreStale) {
+    return state;
+  }
+
+  return {
+    ...state,
+    unlockedSteps: getFlowStepsThrough("clarifying"),
+    searchStatus: "idle",
+    searchError: null,
+    resultsAreStale: true,
+    activeRefinementIds: [],
+    manualRefinementDraft: "",
+  };
+}
+
+function updateClarifyingAnswers(
+  state: MediaMatchingState,
+  nextAnswers: MediaMatchingState["clarifyingAnswers"],
+) {
+  if (
+    state.clarifyingAnswers.outletTypes === nextAnswers.outletTypes &&
+    state.clarifyingAnswers.geographies === nextAnswers.geographies &&
+    state.clarifyingAnswers.focusPublications ===
+      nextAnswers.focusPublications &&
+    state.clarifyingAnswers.competitors === nextAnswers.competitors
+  ) {
+    return state;
+  }
+
+  return invalidateSearchResults({
+    ...state,
+    clarifyingAnswers: nextAnswers,
+  });
+}
+
 export function mediaMatchingReducer(
   state: MediaMatchingState,
   action: MediaMatchingAction,
 ): MediaMatchingState {
   switch (action.type) {
     case "selectScenario": {
-      const nextScenario = scenarios[action.scenarioId];
-
-      return {
-        ...state,
-        flowStep: "initial",
-        unlockedSteps: ["initial"],
-        activeScenarioId: action.scenarioId,
-        draftBrief: nextScenario.suggestedBrief,
-        clarifyingAnswers: {
-          outletTypes: [...nextScenario.defaultOutletTypes],
-          geographies: [...nextScenario.defaultGeographies],
-          focusPublications: "",
-          competitors: "",
-        },
-        transcript: [],
-        activeRefinementIds: [],
-        manualRefinementDraft: "",
-      };
+      return buildInitialState(action.scenarioId);
     }
-    case "updateBrief":
-      return { ...state, draftBrief: action.value };
+    case "updateBrief": {
+      if (state.draftBrief === action.value) {
+        return state;
+      }
+
+      return invalidateSearchResults({
+        ...state,
+        draftBrief: action.value,
+      });
+    }
     case "navigateToStep":
       return canAccessFlowStep(state.unlockedSteps, action.step)
         ? { ...state, flowStep: action.step }
@@ -109,6 +151,7 @@ export function mediaMatchingReducer(
         unlockedSteps: getFlowStepsThrough("clarifying"),
         activeRefinementIds: [],
         manualRefinementDraft: "",
+        searchError: null,
         transcript: [
           {
             id: "user-brief",
@@ -126,55 +169,62 @@ export function mediaMatchingReducer(
       };
     }
     case "toggleOutletType":
-      return {
-        ...state,
-        clarifyingAnswers: {
-          ...state.clarifyingAnswers,
-          outletTypes: toggleValue(
-            state.clarifyingAnswers.outletTypes,
-            action.value,
-          ),
-        },
-      };
+      return updateClarifyingAnswers(state, {
+        ...state.clarifyingAnswers,
+        outletTypes: toggleValue(
+          state.clarifyingAnswers.outletTypes,
+          action.value,
+        ),
+      });
     case "toggleGeography":
-      return {
-        ...state,
-        clarifyingAnswers: {
-          ...state.clarifyingAnswers,
-          geographies: toggleValue(
-            state.clarifyingAnswers.geographies,
-            action.value,
-          ),
-        },
-      };
+      return updateClarifyingAnswers(state, {
+        ...state.clarifyingAnswers,
+        geographies: toggleValue(
+          state.clarifyingAnswers.geographies,
+          action.value,
+        ),
+      });
     case "updateFocusPublications":
-      return {
-        ...state,
-        clarifyingAnswers: {
-          ...state.clarifyingAnswers,
-          focusPublications: action.value,
-        },
-      };
+      return updateClarifyingAnswers(state, {
+        ...state.clarifyingAnswers,
+        focusPublications: action.value,
+      });
     case "updateCompetitors":
+      return updateClarifyingAnswers(state, {
+        ...state.clarifyingAnswers,
+        competitors: action.value,
+      });
+    case "startSearch":
       return {
         ...state,
-        clarifyingAnswers: {
-          ...state.clarifyingAnswers,
-          competitors: action.value,
-        },
+        searchStatus: "pending",
+        searchError: null,
+        resultsAreStale: false,
+        activeRefinementIds: [],
+        manualRefinementDraft: "",
       };
-    case "submitClarifying": {
-      const summary = buildClarifyingSummary(
+    case "searchSucceeded": {
+      const clarifyingSummary = buildClarifyingSummary(
         state.clarifyingAnswers.outletTypes,
         state.clarifyingAnswers.geographies,
         state.clarifyingAnswers.focusPublications,
         state.clarifyingAnswers.competitors,
+      );
+      const summary = buildSearchCompletedSummary(
+        clarifyingSummary,
+        action.reporters.length,
+        action.querySummaryText,
       );
 
       return {
         ...state,
         flowStep: "results",
         unlockedSteps: getFlowStepsThrough("results"),
+        searchStatus: "success",
+        searchError: null,
+        serverMatches: action.reporters,
+        lastSuccessfulQueryKey: action.queryKey,
+        resultsAreStale: false,
         activeRefinementIds: [],
         manualRefinementDraft: "",
         transcript: [
@@ -188,6 +238,13 @@ export function mediaMatchingReducer(
         ],
       };
     }
+    case "searchFailed":
+      return {
+        ...state,
+        searchStatus: "error",
+        searchError: action.error,
+        unlockedSteps: getFlowStepsThrough("clarifying"),
+      };
     case "updateManualRefinementDraft":
       return { ...state, manualRefinementDraft: action.value };
     case "applyManualRefinement": {

@@ -1,10 +1,3 @@
-import {
-  ARTICLE_VECTOR_GEOGRAPHIES,
-  ARTICLE_VECTOR_OUTLET_TYPES,
-  type ArticleVectorGeography,
-  type ArticleVectorOutletType,
-} from '../../shared/infrastructure/vector-store/contracts/article-vector-metadata.contract';
-
 export const MATCHING_EXECUTION_SERVICE = Symbol('MATCHING_EXECUTION_SERVICE');
 export const MATCHING_REQUEST_VALIDATOR = Symbol('MATCHING_REQUEST_VALIDATOR');
 
@@ -12,11 +5,34 @@ export const MATCHING_HTTP_ROUTES = {
   ROOT: 'matching',
 } as const;
 
-export const MATCHING_OUTLET_TYPES = ARTICLE_VECTOR_OUTLET_TYPES;
-export type MatchingOutletType = ArticleVectorOutletType;
+export type MatchingOutletType = string;
 
-export const MATCHING_GEOGRAPHIES = ARTICLE_VECTOR_GEOGRAPHIES;
-export type MatchingGeography = ArticleVectorGeography;
+export const MATCHING_GEOGRAPHIES = {
+  US: 'us',
+  US_UK: 'us/uk',
+  GLOBAL: 'global',
+} as const;
+export type MatchingGeography =
+  (typeof MATCHING_GEOGRAPHIES)[keyof typeof MATCHING_GEOGRAPHIES];
+
+export const MATCHING_GEOGRAPHY_ALIASES = {
+  us: MATCHING_GEOGRAPHIES.US,
+  'us-only': MATCHING_GEOGRAPHIES.US,
+  us_only: MATCHING_GEOGRAPHIES.US,
+  'us/uk': MATCHING_GEOGRAPHIES.US_UK,
+  'us-uk': MATCHING_GEOGRAPHIES.US_UK,
+  us_eu_uk: MATCHING_GEOGRAPHIES.US_UK,
+  'us-eu-uk': MATCHING_GEOGRAPHIES.US_UK,
+  global: MATCHING_GEOGRAPHIES.GLOBAL,
+} as const;
+
+export const MATCHING_GEOGRAPHY_COUNTRY_CODES = {
+  [MATCHING_GEOGRAPHIES.US]: ['US'],
+  [MATCHING_GEOGRAPHIES.US_UK]: ['US', 'GB', 'UK'],
+} as const satisfies Record<
+  Exclude<MatchingGeography, typeof MATCHING_GEOGRAPHIES.GLOBAL>,
+  readonly string[]
+>;
 
 export const MATCHING_LIMITS = {
   QUERY_TOP_K: 100,
@@ -45,8 +61,7 @@ export const MATCHING_VALIDATION_MESSAGES = {
   briefRequired: 'brief must not be empty',
   outletTypesRequired: 'outletTypes must contain at least one outlet type',
   geographiesRequired: 'geographies must contain at least one geography',
-  invalidOutletType: (value: string): string =>
-    `outletTypes contains an invalid value: ${value}`,
+  invalidOutletType: 'outletTypes must contain non-empty strings',
   invalidGeography: (value: string): string =>
     `geographies contains an invalid value: ${value}`,
 } as const;

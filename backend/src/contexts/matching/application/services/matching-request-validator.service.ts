@@ -1,7 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import {
-  MATCHING_GEOGRAPHIES,
-  MATCHING_OUTLET_TYPES,
+  MATCHING_GEOGRAPHY_ALIASES,
   MATCHING_VALIDATION_MESSAGES,
 } from '../../matching.constants';
 import type { MatchingRequestValidatorContract } from '../contracts/matching-request-validator.contract';
@@ -33,15 +32,18 @@ export class MatchingRequestValidatorService implements MatchingRequestValidator
     }
 
     request.outletTypes.forEach((value) => {
-      if (!Object.values(MATCHING_OUTLET_TYPES).includes(value)) {
+      if (typeof value !== 'string' || value.trim().length === 0) {
         throw new BadRequestException(
-          MATCHING_VALIDATION_MESSAGES.invalidOutletType(value),
+          MATCHING_VALIDATION_MESSAGES.invalidOutletType,
         );
       }
     });
 
     request.geographies.forEach((value) => {
-      if (!Object.values(MATCHING_GEOGRAPHIES).includes(value)) {
+      if (
+        typeof value !== 'string' ||
+        !MATCHING_GEOGRAPHY_ALIASES[value.trim().toLowerCase() as never]
+      ) {
         throw new BadRequestException(
           MATCHING_VALIDATION_MESSAGES.invalidGeography(value),
         );

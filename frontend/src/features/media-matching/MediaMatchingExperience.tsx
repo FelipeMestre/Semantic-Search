@@ -1,25 +1,30 @@
 "use client";
 
-import { useEffect, useMemo, useReducer, useState } from "react";
+import { useMemo, useReducer, useTransition } from "react";
 
 import { Carousel, CarouselSlide } from "@/components/ui/carousel";
 
-import { InitialSearchScreen } from "./screens/initial-search-screen";
-import { ClarifyingQuestionsScreen } from "./screens/clarifying-questions-screen";
-import { ResultsRefinementScreen } from "./screens/results-refinement-screen";
-import { MediaMatchingShell } from "./layout/media-matching-shell";
-import { TopNavigation } from "./layout/top-navigation";
+import { buildClarifyingSummary } from "./lib/format";
 import { getAdjacentFlowStep, getFlowStepIndex } from "./lib/flow";
+import type { MatchingSearchActionResult } from "./lib/matching-contracts";
 import { getScenarioList } from "./lib/mock-data";
+import {
+  buildMatchingSearchInput,
+  createMatchingSearchKey,
+} from "./lib/matching-query";
 import { createInitialState, mediaMatchingReducer } from "./lib/reducer";
 import {
   buildCsv,
-  buildEmailString,
   buildRefinementAcknowledgement,
   getActiveScenario,
   getVisibleMatches,
 } from "./lib/selectors";
-import type { ScenarioHistoryItem } from "./lib/types";
+import type { MatchingSearchInput, ScenarioHistoryItem } from "./lib/types";
+import { MediaMatchingShell } from "./layout/media-matching-shell";
+import { TopNavigation } from "./layout/top-navigation";
+import { ClarifyingQuestionsScreen } from "./screens/clarifying-questions-screen";
+import { InitialSearchScreen } from "./screens/initial-search-screen";
+import { ResultsRefinementScreen } from "./screens/results-refinement-screen";
 
 function buildHistoryFromTranscript(
   transcript: { id: string; content: string; role?: "user" | "assistant" }[],
@@ -40,19 +45,33 @@ function buildHistoryFromTranscript(
     }));
 }
 
-export function MediaMatchingExperience() {
+function buildQuerySummaryText(input: MatchingSearchInput) {
+  return buildClarifyingSummary(
+    input.outletTypes,
+    input.geographies,
+    input.focusPublications ?? "",
+    input.competitors ?? "",
+  );
+}
+
+interface MediaMatchingExperienceProps {
+  runMatchingSearch: (
+    input: MatchingSearchInput,
+  ) => Promise<MatchingSearchActionResult>;
+}
+
+export function MediaMatchingExperience({
+  runMatchingSearch,
+}: MediaMatchingExperienceProps) {
   const [state, dispatch] = useReducer(
     mediaMatchingReducer,
     undefined,
     createInitialState,
   );
-  const [emailCopied, setEmailCopied] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const scenarios = useMemo(() => getScenarioList(), []);
   const activeScenario = useMemo(() => getActiveScenario(state), [state]);
-  const visibleMatches = useMemo(
-    () => getVisibleMatches(state, activeScenario),
-    [activeScenario, state],
-  );
+  const visibleMatches = useMemo(() => getVisibleMatches(state), [state]);
   const activeStepIndex = useMemo(
     () => getFlowStepIndex(state.flowStep),
     [state.flowStep],
@@ -65,15 +84,7 @@ export function MediaMatchingExperience() {
     () => getAdjacentFlowStep(state.flowStep, "next", state.unlockedSteps),
     [state.flowStep, state.unlockedSteps],
   );
-
-  useEffect(() => {
-    if (!emailCopied) {
-      return undefined;
-    }
-
-    const timeout = window.setTimeout(() => setEmailCopied(false), 1800);
-    return () => window.clearTimeout(timeout);
-  }, [emailCopied]);
+  const isSearching = state.searchStatus === "pending" || isPending;
 
   const history = useMemo(
     () => [
@@ -97,13 +108,6 @@ export function MediaMatchingExperience() {
     URL.revokeObjectURL(url);
   };
 
-  const handleCopyEmailList = async () => {
-    try {
-      await navigator.clipboard.writeText(buildEmailString(visibleMatches));
-      setEmailCopied(true);
-    } catch {}
-  };
-
   const handleManualRefinementSubmit = () => {
     const acknowledgement = buildRefinementAcknowledgement(
       state.manualRefinementDraft,
@@ -113,6 +117,39 @@ export function MediaMatchingExperience() {
     dispatch({
       type: "applyManualRefinement",
       applied: acknowledgement.applied,
+    });
+  };
+
+  const handleSearchSubmit = () => {
+    if (!canSubmitClarifying || isSearching) {
+      return;
+    }
+
+    const request = buildMatchingSearchInput(state);
+    const queryKey = createMatchingSearchKey(request);
+    const querySummaryText = buildQuerySummaryText(request);
+
+    dispatch({ type: "startSearch" });
+
+    startTransition(async () => {
+      const result = await runMatchingSearch(request);
+
+      if (result.status === "success") {
+        dispatch({
+          type: "searchSucceeded",
+          queryKey,
+          reporters: result.data.reporters,
+          querySummaryText:
+            buildQuerySummaryText(result.data.querySummary) || querySummaryText,
+        });
+
+        return;
+      }
+
+      dispatch({
+        type: "searchFailed",
+        error: result.message,
+      });
     });
   };
 
@@ -128,15 +165,19 @@ export function MediaMatchingExperience() {
           ? () => dispatch({ type: "navigateToStep", step: nextStep })
           : undefined
       }
-      previousDisabled={!previousStep}
-      nextDisabled={!nextStep}
+      previousDisabled={!previousStep || isSearching}
+      nextDisabled={!nextStep || isSearching}
       primaryActionLabel="New Pitch"
       onPrimaryAction={() => dispatch({ type: "reset" })}
       secondaryActionLabel={
-        state.flowStep === "results" ? "Export Report" : undefined
+        state.flowStep === "results" && visibleMatches.length > 0
+          ? "Export Report"
+          : undefined
       }
       onSecondaryAction={
-        state.flowStep === "results" ? handleExportCsv : undefined
+        state.flowStep === "results" && visibleMatches.length > 0
+          ? handleExportCsv
+          : undefined
       }
     />
   );
@@ -162,6 +203,9 @@ export function MediaMatchingExperience() {
           <ClarifyingQuestionsScreen
             answers={state.clarifyingAnswers}
             canSubmit={canSubmitClarifying}
+            isSearching={isSearching}
+            errorMessage={state.searchError}
+            showStaleNotice={state.resultsAreStale}
             onToggleOutletType={(value) =>
               dispatch({ type: "toggleOutletType", value })
             }
@@ -174,13 +218,7 @@ export function MediaMatchingExperience() {
             onCompetitorsChange={(value) =>
               dispatch({ type: "updateCompetitors", value })
             }
-            onSubmit={() => {
-              if (!canSubmitClarifying) {
-                return;
-              }
-
-              dispatch({ type: "submitClarifying" });
-            }}
+            onSubmit={handleSearchSubmit}
           />
         </CarouselSlide>
 
@@ -189,13 +227,11 @@ export function MediaMatchingExperience() {
             matches={visibleMatches}
             history={history}
             refinementDraft={state.manualRefinementDraft}
-            emailCopied={emailCopied}
             onRefinementChange={(value) =>
               dispatch({ type: "updateManualRefinementDraft", value })
             }
             onRefinementSubmit={handleManualRefinementSubmit}
             onExportCsv={handleExportCsv}
-            onCopyEmailList={handleCopyEmailList}
           />
         </CarouselSlide>
       </Carousel>

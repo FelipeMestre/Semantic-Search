@@ -1,9 +1,5 @@
 import { BadGatewayException, Inject, Injectable } from '@nestjs/common';
-import type {
-  ArticleVectorGeography,
-  ArticleVectorMetadata,
-  ArticleVectorOutletType,
-} from '../../../../shared/infrastructure/vector-store/contracts/article-vector-metadata.contract';
+import type { ArticleVectorMetadata } from '../../../../shared/infrastructure/vector-store/contracts/article-vector-metadata.contract';
 import { ARTICLE_VECTOR_METADATA_FIELDS } from '../../../../shared/infrastructure/vector-store/contracts/article-vector-metadata.contract';
 import { EMBEDDINGS_PROVIDER } from '../../../../shared/infrastructure/embeddings/embeddings.constants';
 import type { EmbeddingsProviderContract } from '../../../../shared/infrastructure/embeddings/contracts/embeddings-provider.contract';
@@ -12,9 +8,10 @@ import type { VectorStoreProviderContract } from '../../../../shared/infrastruct
 import { VECTOR_STORE_PROVIDER } from '../../../../shared/infrastructure/vector-store/vector-store.constants';
 import {
   MATCHING_ERROR_MESSAGES,
+  MATCHING_GEOGRAPHY_ALIASES,
+  MATCHING_GEOGRAPHY_COUNTRY_CODES,
   MATCHING_GEOGRAPHIES,
   MATCHING_LIMITS,
-  MATCHING_OUTLET_TYPES,
   type MatchingGeography,
   type MatchingOutletType,
 } from '../../matching.constants';
@@ -28,14 +25,15 @@ import {
 } from '../../domain/services/matching-ranking.service';
 import { MatchExplanationService } from '../../domain/services/match-explanation.service';
 import { BriefTopicExtractionService } from '../../domain/services/brief-topic-extraction.service';
+import { normalizeCountryCode } from '../../../../shared/utils/country.util';
 import { splitCommaSeparatedList } from '../../../../shared/utils/text-normalization.util';
 
 interface ReporterGroup {
   reporterKey: string;
   reporterName: string;
   outletName: string;
-  outletType: ArticleVectorOutletType;
-  geographies: ArticleVectorGeography[];
+  outletTypes: string[];
+  countryCode?: string;
   articles: ReporterArticleCandidate[];
 }
 
@@ -96,8 +94,8 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
           reporterKey: group.reporterKey,
           reporterName: group.reporterName,
           outletName: group.outletName,
-          outletType: group.outletType,
-          geographies: group.geographies,
+          outletTypes: group.outletTypes,
+          countryCode: group.countryCode,
           articles: group.articles,
         });
 
@@ -132,8 +130,22 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
   private normalizeRequest(request: MatchingRequestDto): MatchingRequestDto {
     return {
       brief: request.brief.trim(),
-      outletTypes: Array.from(new Set(request.outletTypes)),
-      geographies: Array.from(new Set(request.geographies)),
+      outletTypes: Array.from(
+        new Set(
+          request.outletTypes
+            .map((outletType) => outletType.trim())
+            .filter((outletType) => outletType.length > 0),
+        ),
+      ),
+      geographies: Array.from(
+        new Set(
+          request.geographies
+            .map((geography) => this.normalizeMatchingGeography(geography))
+            .filter((geography): geography is MatchingGeography =>
+              Boolean(geography),
+            ),
+        ),
+      ),
       focusPublications: request.focusPublications?.trim() || undefined,
       competitors: request.competitors?.trim() || undefined,
     };
@@ -173,8 +185,8 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
       title: metadata.title,
       outletName: metadata.outletName,
       outletNormalizedName: metadata.outletNormalizedName,
-      outletType: metadata.outletType,
-      geographies: metadata.geographies,
+      outletTypes: metadata.outletTypes,
+      countryCode: metadata.countryCode,
       reporterName: metadata.reporterName,
       reporterNormalizedName: metadata.reporterNormalizedName,
       description: metadata.description,
@@ -202,11 +214,11 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
     const outletNormalizedName = this.readNonEmptyString(
       metadata[ARTICLE_VECTOR_METADATA_FIELDS.OUTLET_NORMALIZED_NAME],
     );
-    const outletType = this.readOutletType(
-      metadata[ARTICLE_VECTOR_METADATA_FIELDS.OUTLET_TYPE],
+    const outletTypes = this.readOutletTypes(
+      metadata[ARTICLE_VECTOR_METADATA_FIELDS.OUTLET_TYPES],
     );
-    const geographies = this.readGeographies(
-      metadata[ARTICLE_VECTOR_METADATA_FIELDS.GEOGRAPHIES],
+    const countryCode = this.readOptionalCountryCode(
+      metadata[ARTICLE_VECTOR_METADATA_FIELDS.COUNTRY_CODE],
     );
     const title = this.readNonEmptyString(
       metadata[ARTICLE_VECTOR_METADATA_FIELDS.TITLE],
@@ -224,8 +236,7 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
       !reporterNormalizedName ||
       !outletName ||
       !outletNormalizedName ||
-      !outletType ||
-      !geographies ||
+      !outletTypes ||
       !title ||
       !publishedAt ||
       !topics
@@ -243,8 +254,8 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
       reporterNormalizedName,
       outletName,
       outletNormalizedName,
-      outletType,
-      geographies,
+      outletTypes,
+      ...(countryCode ? { countryCode } : {}),
       title,
       publishedAt,
       ...(description ? { description } : {}),
@@ -274,29 +285,23 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
     return dateString;
   }
 
-  private readOutletType(value: unknown): ArticleVectorOutletType | null {
-    return typeof value === 'string' &&
-      Object.values(MATCHING_OUTLET_TYPES).includes(
-        value as ArticleVectorOutletType,
-      )
-      ? (value as ArticleVectorOutletType)
-      : null;
-  }
-
-  private readGeographies(value: unknown): ArticleVectorGeography[] | null {
+  private readOutletTypes(value: unknown): string[] | null {
     if (!Array.isArray(value)) {
       return null;
     }
 
-    const geographies = value.filter(
-      (geography): geography is ArticleVectorGeography =>
-        typeof geography === 'string' &&
-        Object.values(MATCHING_GEOGRAPHIES).includes(
-          geography as ArticleVectorGeography,
-        ),
+    const outletTypes = value.filter(
+      (outletType): outletType is string =>
+        typeof outletType === 'string' && outletType.trim().length > 0,
     );
 
-    return geographies.length > 0 ? Array.from(new Set(geographies)) : null;
+    return outletTypes.length > 0 ? Array.from(new Set(outletTypes)) : null;
+  }
+
+  private readOptionalCountryCode(value: unknown): string | undefined {
+    return typeof value === 'string'
+      ? (normalizeCountryCode(value) ?? undefined)
+      : undefined;
   }
 
   private readTopics(value: unknown): string[] | null {
@@ -318,15 +323,15 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
     geographies: MatchingGeography[],
     focusPublications?: string,
   ): boolean {
-    if (!outletTypes.includes(candidate.outletType)) {
+    if (
+      !candidate.outletTypes.some((candidateOutletType) =>
+        outletTypes.includes(candidateOutletType),
+      )
+    ) {
       return false;
     }
 
-    if (
-      !candidate.geographies.some((candidateGeography) =>
-        geographies.includes(candidateGeography),
-      )
-    ) {
+    if (!this.matchesRequestedGeographies(candidate.countryCode, geographies)) {
       return false;
     }
 
@@ -351,9 +356,10 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
 
       if (existingGroup) {
         existingGroup.articles.push(candidate);
-        existingGroup.geographies = Array.from(
-          new Set([...existingGroup.geographies, ...candidate.geographies]),
+        existingGroup.outletTypes = Array.from(
+          new Set([...existingGroup.outletTypes, ...candidate.outletTypes]),
         );
+        existingGroup.countryCode ??= candidate.countryCode;
         return groups;
       }
 
@@ -361,12 +367,49 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
         reporterKey,
         reporterName: candidate.reporterName,
         outletName: candidate.outletName,
-        outletType: candidate.outletType,
-        geographies: candidate.geographies,
+        outletTypes: candidate.outletTypes,
+        countryCode: candidate.countryCode,
         articles: [candidate],
       });
 
       return groups;
     }, new Map<string, ReporterGroup>());
+  }
+
+  private normalizeMatchingGeography(
+    geography: string,
+  ): MatchingGeography | null {
+    return (
+      MATCHING_GEOGRAPHY_ALIASES[
+        geography
+          .trim()
+          .toLowerCase() as keyof typeof MATCHING_GEOGRAPHY_ALIASES
+      ] ?? null
+    );
+  }
+
+  private matchesRequestedGeographies(
+    countryCode: string | undefined,
+    requestedGeographies: MatchingGeography[],
+  ): boolean {
+    if (requestedGeographies.includes(MATCHING_GEOGRAPHIES.GLOBAL)) {
+      return true;
+    }
+
+    if (!countryCode) {
+      return false;
+    }
+
+    return requestedGeographies.some((requestedGeography) => {
+      if (requestedGeography === MATCHING_GEOGRAPHIES.GLOBAL) {
+        return true;
+      }
+
+      const allowedCountryCodes = MATCHING_GEOGRAPHY_COUNTRY_CODES[
+        requestedGeography
+      ] as readonly string[] | undefined;
+
+      return allowedCountryCodes?.includes(countryCode) ?? false;
+    });
   }
 }

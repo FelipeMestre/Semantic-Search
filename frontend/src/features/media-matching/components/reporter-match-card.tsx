@@ -2,9 +2,9 @@ import type { ReporterMatch } from "../lib/types";
 
 import { Badge } from "@/components/ui/badge";
 import { SurfaceCard } from "@/components/ui/surface-card";
+import { formatCountryCode } from "../lib/geography";
 import { formatOutletType } from "../lib/format";
 import { ArticleReferenceList } from "./article-reference-list";
-import { ContactInfoBlock } from "./contact-info-block";
 
 interface ReporterMatchCardProps {
   match: ReporterMatch;
@@ -36,15 +36,6 @@ export function ReporterMatchCard({ match }: ReporterMatchCardProps) {
             </div>
           </div>
 
-          <div>
-            <div className="text-[0.66rem] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-              Beat profile
-            </div>
-            <p className="mt-2 text-sm leading-6 text-ink-muted">
-              {match.beat}
-            </p>
-          </div>
-
           <div className="space-y-2">
             <div className="flex items-center justify-between text-[0.66rem] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
               <span>Match score</span>
@@ -57,19 +48,52 @@ export function ReporterMatchCard({ match }: ReporterMatchCardProps) {
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="accent">{formatOutletType(match.outletType)}</Badge>
-              {match.geographies.map((geography) => (
-                <Badge key={`${match.id}-${geography}`}>
-                  {geography.replaceAll("-", " ")}
+              {match.outletTypes.map((outletType, index) => (
+                <Badge
+                  key={`${match.id}-${outletType}`}
+                  tone={index === 0 ? "accent" : "neutral"}
+                >
+                  {formatOutletType(outletType)}
                 </Badge>
               ))}
+              {match.countryCode ? (
+                <Badge>{formatCountryCode(match.countryCode)}</Badge>
+              ) : null}
             </div>
           </div>
         </div>
 
         <div className="min-w-0 space-y-5">
+          <div className="space-y-3">
+            <div className="text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+              Why matched
+            </div>
+            <div className="space-y-2">
+              {match.whyMatched.map((reason) => (
+                <div
+                  key={`${match.id}-${reason}`}
+                  className="rounded-[18px] bg-surface-low px-4 py-3 text-sm leading-6 text-ink-muted"
+                >
+                  {reason}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {match.coveredTopics.length > 0 ? (
+            <div className="space-y-3">
+              <div className="text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+                Coverage signals
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {match.coveredTopics.slice(0, 6).map((topic) => (
+                  <Badge key={`${match.id}-topic-${topic}`}>{topic}</Badge>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           <ArticleReferenceList articles={match.articles} />
-          <ContactInfoBlock contact={match.contact} />
         </div>
       </div>
     </SurfaceCard>

@@ -1,3 +1,4 @@
+import { matchesGeographySelection } from "./geography";
 import { buildManualRefinementAcknowledgement } from "./format";
 import { scenarios } from "./mock-data";
 import type {
@@ -14,29 +15,56 @@ function tokenize(value: string) {
     .filter(Boolean);
 }
 
+function buildReporterSearchText(match: ReporterMatch) {
+  return [
+    match.name,
+    match.outlet,
+    ...match.outletTypes,
+    match.countryCode,
+    ...match.coveredTopics,
+    ...match.whyMatched,
+    ...match.articles.flatMap((article) => [
+      article.title,
+      article.description,
+      ...article.topics,
+    ]),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+}
+
+function matchesTopicCluster(match: ReporterMatch, topics: string[]) {
+  const normalizedTopics = new Set(
+    match.coveredTopics.map((topic) => topic.toLowerCase()),
+  );
+
+  return topics.some((topic) => normalizedTopics.has(topic));
+}
+
 export function getActiveScenario(state: MediaMatchingState): Scenario {
   return scenarios[state.activeScenarioId];
 }
 
-export function getVisibleMatches(
-  state: MediaMatchingState,
-  scenario: Scenario,
-): ReporterMatch[] {
+export function getVisibleMatches(state: MediaMatchingState): ReporterMatch[] {
   const publicationTerms = tokenize(state.clarifyingAnswers.focusPublications);
 
-  return scenario.matches
+  return state.serverMatches
     .filter((match) => {
       if (
         state.clarifyingAnswers.outletTypes.length > 0 &&
-        !state.clarifyingAnswers.outletTypes.includes(match.outletType)
+        !match.outletTypes.some((outletType) =>
+          state.clarifyingAnswers.outletTypes.includes(outletType),
+        )
       ) {
         return false;
       }
 
       if (
         state.clarifyingAnswers.geographies.length > 0 &&
-        !match.geographies.some((geography) =>
-          state.clarifyingAnswers.geographies.includes(geography),
+        !matchesGeographySelection(
+          match.countryCode,
+          state.clarifyingAnswers.geographies,
         )
       ) {
         return false;
@@ -44,23 +72,31 @@ export function getVisibleMatches(
 
       if (
         state.activeRefinementIds.includes("only-trades") &&
-        match.outletType !== "trade-specialist"
+        !match.outletTypes.includes("trade-specialist")
       ) {
         return false;
       }
 
       if (
         state.activeRefinementIds.includes("exclude-newsletters") &&
-        match.outletType === "newsletters"
+        match.outletTypes.includes("newsletters")
       ) {
         return false;
       }
 
-      if (
-        state.activeRefinementIds.includes("exclude-hype") &&
-        match.tags.includes("hype")
-      ) {
-        return false;
+      if (state.activeRefinementIds.includes("exclude-hype")) {
+        const reporterText = buildReporterSearchText(match);
+        const containsHypeKeyword = [
+          "hype",
+          "buzz",
+          "viral",
+          "moonshot",
+          "disrupt",
+        ].some((keyword) => reporterText.includes(keyword));
+
+        if (containsHypeKeyword) {
+          return false;
+        }
       }
 
       return true;
@@ -70,25 +106,36 @@ export function getVisibleMatches(
 
       if (
         state.activeRefinementIds.includes("favor-climate-tech") &&
-        match.tags.some((tag) =>
-          ["climate", "battery", "energy", "supply-chain"].includes(tag),
-        )
+        matchesTopicCluster(match, [
+          "battery",
+          "climate",
+          "energy",
+          "materials",
+          "mobility",
+          "supply-chain",
+        ])
       ) {
         score += 7;
       }
 
       if (
         state.activeRefinementIds.includes("favor-automation") &&
-        match.tags.some((tag) =>
-          ["robotics", "automation", "operations", "restaurant"].includes(tag),
-        )
+        matchesTopicCluster(match, [
+          "automation",
+          "hospitality",
+          "labor",
+          "operations",
+          "restaurant",
+          "robotics",
+        ])
       ) {
         score += 7;
       }
 
       if (
         state.activeRefinementIds.includes("include-global-press") &&
-        match.geographies.some((geography) => geography !== "us-only")
+        Boolean(match.countryCode) &&
+        match.countryCode !== "US"
       ) {
         score += 4;
       }
@@ -107,8 +154,7 @@ export function getVisibleMatches(
         score: Math.min(score, 99),
       };
     })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 12);
+    .sort((a, b) => b.score - a.score);
 }
 
 export function inferRefinementsFromText(
@@ -136,34 +182,30 @@ export function buildRefinementAcknowledgement(
   };
 }
 
-export function buildEmailString(matches: ReporterMatch[]) {
-  return matches.map((match) => match.contact.email).join(", ");
-}
-
 function csvEscape(value: string) {
   return `"${value.replaceAll('"', '""')}"`;
 }
 
 export function buildCsv(matches: ReporterMatch[]) {
   const header = [
-    "Name",
-    "Title",
+    "Reporter",
     "Outlet",
-    "Beat",
+    "Outlet Types",
+    "Country Code",
     "Score",
-    "Email",
-    "Confidence",
+    "Why Matched",
+    "Covered Topics",
     "Top Articles",
   ];
 
   const rows = matches.map((match) => [
     match.name,
-    match.title,
     match.outlet,
-    match.beat,
+    match.outletTypes.join(" | "),
+    match.countryCode ?? "",
     String(match.score),
-    match.contact.email,
-    `${Math.round(match.contact.confidence * 100)}%`,
+    match.whyMatched.join(" | "),
+    match.coveredTopics.join(" | "),
     match.articles.map((article) => article.title).join(" | "),
   ]);
 

@@ -2,6 +2,7 @@ import type {
   Geography,
   OutletType,
   RefinementOption,
+  ReporterScoreBreakdown,
   Scenario,
   ScenarioId,
 } from "./types";
@@ -19,8 +20,33 @@ function article(
     outlet,
     publishedAt,
     href: `https://example.com/${id}`,
-    note,
+    description: note,
+    topics: [],
   };
+}
+
+function createMockScoreBreakdown(score: number): ReporterScoreBreakdown {
+  const normalized = Math.max(0, Math.min(1, score / 100));
+
+  return {
+    semanticSimilarityScore: normalized,
+    recencyScore: normalized,
+    outletFitScore: normalized,
+    angleCoverageScore: normalized,
+    consistencyScore: normalized,
+  };
+}
+
+function inferMockCountryCode(geographies: Geography[]) {
+  if (geographies.includes("us-eu-uk") || geographies.includes("us/uk")) {
+    return "GB";
+  }
+
+  if (geographies.includes("us-only") || geographies.includes("us")) {
+    return "US";
+  }
+
+  return null;
 }
 
 function match(
@@ -45,11 +71,13 @@ function match(
     title,
     outlet,
     beat,
-    outletType,
-    geographies,
+    outletTypes: [outletType],
+    countryCode: inferMockCountryCode(geographies),
     tags,
     score,
-    whyFit,
+    scoreBreakdown: createMockScoreBreakdown(score),
+    coveredTopics: tags,
+    whyMatched: whyFit,
     articles,
     contact: {
       email,

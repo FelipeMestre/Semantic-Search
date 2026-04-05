@@ -1,7 +1,3 @@
-import type {
-  ArticleVectorGeography,
-  ArticleVectorOutletType,
-} from '../../../../shared/infrastructure/vector-store/contracts/article-vector-metadata.contract';
 import { MatchedArticle } from './matched-article.entity';
 
 export interface ReporterScoreBreakdown {
@@ -17,8 +13,8 @@ export class ReporterMatch {
     public readonly reporterKey: string,
     public readonly reporterName: string,
     public readonly outletName: string,
-    public readonly outletType: ArticleVectorOutletType,
-    public readonly geographies: ArticleVectorGeography[],
+    public readonly outletTypes: string[],
+    public readonly countryCode: string | null,
     public readonly reporterScore: number,
     public readonly scoreBreakdown: ReporterScoreBreakdown,
     public readonly coveredTopics: string[],
@@ -31,8 +27,8 @@ export class ReporterMatch {
       this.reporterKey,
       this.reporterName,
       this.outletName,
-      this.outletType,
-      this.geographies,
+      this.outletTypes,
+      this.countryCode,
       this.reporterScore,
       this.scoreBreakdown,
       this.coveredTopics,

@@ -34,7 +34,7 @@ export class MatchExplanationService {
 
     if (requestedOutletTypes.length > 0) {
       reasons.push(
-        requestedOutletTypes[0] === reporterMatch.outletType
+        reporterMatch.outletTypes.includes(requestedOutletTypes[0])
           ? 'Matches the preferred outlet type for this search.'
           : 'Matches an allowed secondary outlet type for this search.',
       );

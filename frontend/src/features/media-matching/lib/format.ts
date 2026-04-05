@@ -1,6 +1,7 @@
+import { formatGeography } from "./geography";
 import type { Geography, OutletType, RefinementOption } from "./types";
 
-const outletTypeLabels: Record<OutletType, string> = {
+const outletTypeLabels: Record<string, string> = {
   "national-business-tech": "National business/tech",
   "trade-specialist": "Trade/specialist",
   regional: "Regional",
@@ -8,18 +9,8 @@ const outletTypeLabels: Record<OutletType, string> = {
   podcasts: "Podcasts",
 };
 
-const geographyLabels: Record<Geography, string> = {
-  "us-only": "US only",
-  "us-eu-uk": "US + EU/UK",
-  global: "Global",
-};
-
 export function formatOutletType(outletType: OutletType) {
-  return outletTypeLabels[outletType];
-}
-
-export function formatGeography(geography: Geography) {
-  return geographyLabels[geography];
+  return outletTypeLabels[outletType] ?? slugToLabel(outletType);
 }
 
 export function formatDate(value: string) {
@@ -60,6 +51,22 @@ export function buildClarifyingSummary(
 
   if (competitors.trim()) {
     segments.push(`Competitors / related announcements: ${competitors.trim()}`);
+  }
+
+  return segments.join(" • ");
+}
+
+export function buildSearchCompletedSummary(
+  clarifyingSummary: string,
+  reporterCount: number,
+  querySummaryText?: string,
+) {
+  const segments = [`Generated ${reporterCount} reporter candidates.`];
+
+  if (querySummaryText?.trim()) {
+    segments.push(querySummaryText.trim());
+  } else {
+    segments.push(clarifyingSummary);
   }
 
   return segments.join(" • ");
