@@ -33,9 +33,12 @@ export const ReporterMatchCard = memo(function ReporterMatchCard({ match }: Repo
               <div className="break-words text-base font-semibold tracking-[-0.02em] text-ink">
                 {match.name}
               </div>
-              <div className="break-words text-sm text-secondary">
-                {match.outlet}
-              </div>
+              <div className="break-words text-sm text-secondary">{match.outlet}</div>
+              {match.countryCode ? (
+                <div className="mt-1 break-words text-[0.72rem] text-ink-muted">
+                  Outlet country · {formatCountryCode(match.countryCode)}
+                </div>
+              ) : null}
             </div>
           </div>
 
@@ -60,11 +63,6 @@ export const ReporterMatchCard = memo(function ReporterMatchCard({ match }: Repo
                   {formatOutletType(outletType)}
                 </Badge>
               ))}
-              {match.countryCode ? (
-                <Badge className="max-w-full whitespace-normal break-words text-center">
-                  {formatCountryCode(match.countryCode)}
-                </Badge>
-              ) : null}
             </div>
           </div>
         </div>

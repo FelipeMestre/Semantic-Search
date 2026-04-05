@@ -81,13 +81,6 @@ export const REFINEMENT_IDS = {
 export type RefinementId =
   (typeof REFINEMENT_IDS)[keyof typeof REFINEMENT_IDS];
 
-export interface RefinementOption {
-  id: RefinementId;
-  label: string;
-  hint: string;
-  keywords: string[];
-}
-
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
@@ -110,22 +103,15 @@ export interface ScenarioHistoryItem {
 
 export interface Scenario {
   id: ScenarioId;
-  label: string;
   shortLabel: string;
   headline: string;
   description: string;
   angle: string;
-  preferredOutlets: string;
-  geographyLabel: string;
   suggestedBrief: string;
   promptHint: string;
-  suggestedStarts: string[];
   defaultOutletTypes: OutletType[];
   defaultGeographies: Geography[];
   assistantFollowUp: string;
-  activeAnalystNote: string;
-  refinementOptions: RefinementOption[];
-  matches: ReporterMatch[];
 }
 
 export interface MediaMatchingState {
