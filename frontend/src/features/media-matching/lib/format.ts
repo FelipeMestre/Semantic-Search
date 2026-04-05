@@ -13,14 +13,14 @@ export function formatOutletType(outletType: OutletType) {
   return outletTypeLabels[outletType] ?? slugToLabel(outletType);
 }
 
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "2-digit",
+  year: "numeric",
+});
+
 export function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-  })
-    .format(new Date(value))
-    .toUpperCase();
+  return dateFormatter.format(new Date(value)).toUpperCase();
 }
 
 export function formatConfidence(confidence: number) {

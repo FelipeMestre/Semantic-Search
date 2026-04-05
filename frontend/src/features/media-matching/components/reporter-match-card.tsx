@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { ReporterMatch } from "../lib/types";
 
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +20,7 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-export function ReporterMatchCard({ match }: ReporterMatchCardProps) {
+export const ReporterMatchCard = memo(function ReporterMatchCard({ match }: ReporterMatchCardProps) {
   return (
     <SurfaceCard className="w-full min-w-0 max-w-full overflow-hidden p-0">
       <div className="grid min-w-0 max-w-full gap-6 p-5 lg:p-6 xl:grid-cols-[220px,minmax(0,1fr)]">
@@ -108,4 +109,4 @@ export function ReporterMatchCard({ match }: ReporterMatchCardProps) {
       </div>
     </SurfaceCard>
   );
-}
+});
