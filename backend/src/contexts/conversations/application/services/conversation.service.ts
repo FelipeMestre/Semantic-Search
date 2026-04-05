@@ -31,6 +31,7 @@ export class ConversationService implements ConversationServiceContract {
       status: 'draft',
       prompt: request.prompt ?? null,
       filters: (request.filters as Record<string, unknown>) ?? {},
+      refinements: [],
       resultSnapshot: null,
       userId: null,
     });
@@ -100,6 +101,7 @@ export class ConversationService implements ConversationServiceContract {
       persisted.status,
       persisted.prompt,
       (persisted.filters as ConversationFilters) ?? {},
+      persisted.refinements ?? [],
       persisted.resultSnapshot,
       persisted.userId,
       persisted.createdAt!,

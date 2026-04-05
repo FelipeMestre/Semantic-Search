@@ -12,6 +12,7 @@ export interface MatchingQuerySummary {
   geographies: Geography[];
   focusPublications?: string;
   competitors?: string;
+  refinements?: string[];
 }
 
 export interface MatchingArticleApiDto {

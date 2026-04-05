@@ -7,6 +7,7 @@ export class MatchingQuerySummaryDto {
     public readonly geographies: string[],
     public readonly focusPublications?: string,
     public readonly competitors?: string,
+    public readonly refinements?: string[],
   ) {}
 
   static fromRequest(request: MatchingRequestDto): MatchingQuerySummaryDto {
@@ -16,6 +17,9 @@ export class MatchingQuerySummaryDto {
       Array.from(new Set(request.geographies)),
       request.focusPublications?.trim() || undefined,
       request.competitors?.trim() || undefined,
+      request.refinements && request.refinements.length > 0
+        ? [...request.refinements]
+        : undefined,
     );
   }
 }

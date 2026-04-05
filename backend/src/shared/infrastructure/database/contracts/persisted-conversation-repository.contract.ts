@@ -6,6 +6,7 @@ export interface PersistedConversation {
   status: string;
   prompt: string | null;
   filters: Record<string, unknown>;
+  refinements: string[];
   resultSnapshot: unknown | null;
   userId: string | null;
   createdAt?: Date;

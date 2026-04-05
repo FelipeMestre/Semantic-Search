@@ -14,6 +14,7 @@ interface ContextSidebarProps {
   refinementValue: string;
   onRefinementChange: (value: string) => void;
   onRefinementSubmit: () => void;
+  isRefining?: boolean;
 }
 
 export function ContextSidebar({
@@ -21,6 +22,7 @@ export function ContextSidebar({
   refinementValue,
   onRefinementChange,
   onRefinementSubmit,
+  isRefining = false,
 }: ContextSidebarProps) {
   const historyContainerRef = useRef<HTMLDivElement>(null);
   const lastHistoryItemId = useMemo(
@@ -78,13 +80,15 @@ export function ContextSidebar({
           onChange={(event) => onRefinementChange(event.target.value)}
           placeholder="e.g. Only show reporters in London, exclude newsletter writers, favor climate tech"
           className="min-h-28"
+          disabled={isRefining}
         />
         <Button
           trailingIcon={<SendIcon className="size-4" />}
           className="w-full justify-center"
           onClick={onRefinementSubmit}
+          disabled={isRefining || !refinementValue.trim()}
         >
-          Apply refinement
+          {isRefining ? "Refining results\u2026" : "Apply refinement"}
         </Button>
       </SurfaceCard>
     </div>

@@ -548,6 +548,21 @@
           "default": "now()",
           "comment": null,
           "enumItems": []
+        },
+        "refinements": {
+          "name": "refinements",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'[]'",
+          "comment": null,
+          "enumItems": []
         }
       },
       "indexes": [

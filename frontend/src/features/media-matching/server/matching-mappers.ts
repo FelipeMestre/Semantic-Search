@@ -59,6 +59,7 @@ function sanitizeQuerySummary(
     geographies: querySummary.geographies,
     focusPublications: querySummary.focusPublications,
     competitors: querySummary.competitors,
+    refinements: querySummary.refinements,
   };
 }
 

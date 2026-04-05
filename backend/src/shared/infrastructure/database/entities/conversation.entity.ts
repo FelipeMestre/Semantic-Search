@@ -10,6 +10,10 @@ export const ConversationEntity = defineEntity({
     status: p.text().default('draft'),
     prompt: p.text().nullable(),
     filters: p.type(Object).columnType('jsonb').nullable().default('{}'),
+    refinements: p
+      .type(Array)
+      .columnType('jsonb')
+      .default('[]'),
     resultSnapshot: p
       .type(Object)
       .fieldName('result_snapshot')

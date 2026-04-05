@@ -63,6 +63,8 @@ export const MATCHING_VALIDATION_MESSAGES = {
   invalidOutletType: 'outletTypes must contain non-empty strings',
   invalidGeography: (value: string): string =>
     `geographies contains an invalid value: ${value}`,
+  invalidRefinements: 'refinements must be an array of strings',
+  invalidRefinementEntry: 'each refinement must be a non-empty string',
 } as const;
 
 export const MATCHING_ERROR_MESSAGES = {

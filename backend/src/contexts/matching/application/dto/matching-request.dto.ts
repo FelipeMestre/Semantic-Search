@@ -10,4 +10,5 @@ export class MatchingRequestDto {
   geographies!: MatchingGeography[];
   focusPublications?: string;
   competitors?: string;
+  refinements?: string[];
 }

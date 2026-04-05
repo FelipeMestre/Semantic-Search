@@ -12,6 +12,7 @@ export class Conversation {
     public readonly status: string,
     public readonly prompt: string | null,
     public readonly filters: ConversationFilters,
+    public readonly refinements: string[],
     public readonly resultSnapshot: unknown | null,
     public readonly userId: string | null,
     public readonly createdAt: Date,

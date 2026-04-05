@@ -15,6 +15,7 @@ interface ResultsRefinementScreenProps {
   onRefinementChange: (value: string) => void;
   onRefinementSubmit: () => void;
   onExportCsv: () => void;
+  isRefining?: boolean;
 }
 
 export function ResultsRefinementScreen({
@@ -24,6 +25,7 @@ export function ResultsRefinementScreen({
   onRefinementChange,
   onRefinementSubmit,
   onExportCsv,
+  isRefining = false,
 }: ResultsRefinementScreenProps) {
   return (
     <section className="grid min-h-0 gap-6 overflow-hidden lg:h-[calc(100vh-8rem)] lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[320px_minmax(0,1fr)]">
@@ -33,6 +35,7 @@ export function ResultsRefinementScreen({
           refinementValue={refinementDraft}
           onRefinementChange={onRefinementChange}
           onRefinementSubmit={onRefinementSubmit}
+          isRefining={isRefining}
         />
       </SidebarPane>
 
@@ -49,7 +52,7 @@ export function ResultsRefinementScreen({
         </div>
 
         {matches.length ? (
-          <div className="min-h-0 flex-1 overflow-y-auto pr-2">
+          <div className={`min-h-0 flex-1 overflow-y-auto pr-2 transition-opacity duration-200 ${isRefining ? "pointer-events-none opacity-50" : ""}`}>
             <div className="space-y-5 pb-2">
               {matches.map((match) => (
                 <ReporterMatchCard key={match.id} match={match} />
