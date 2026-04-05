@@ -31,6 +31,13 @@ export type MediaMatchingAction =
   | { type: "searchFailed"; error: string }
   | { type: "updateManualRefinementDraft"; value: string }
   | { type: "applyManualRefinement"; applied: RefinementOption["id"][] }
+  | { type: "startRefinement"; refinementText: string }
+  | {
+      type: "refinementSucceeded";
+      reporters: ReporterMatch[];
+      querySummaryText: string;
+    }
+  | { type: "refinementFailed"; error: string }
   | { type: "setConversationId"; conversationId: string }
   | {
       type: "restoreConversation";
@@ -38,6 +45,7 @@ export type MediaMatchingAction =
       brief: string;
       clarifyingAnswers: ClarifyingAnswers;
       reporters?: ReporterMatch[];
+      refinements?: string[];
     }
   | { type: "reset" };
 
@@ -79,6 +87,8 @@ function buildInitialState(
     serverMatches: [],
     lastSuccessfulQueryKey: null,
     resultsAreStale: false,
+    appliedRefinements: [],
+    refinementStatus: "idle",
   };
 }
 
@@ -230,6 +240,8 @@ export function createMediaMatchingReducer(
           resultsAreStale: false,
           activeRefinementIds: [],
           manualRefinementDraft: "",
+          appliedRefinements: [],
+          refinementStatus: "idle",
         };
       case "searchSucceeded": {
         const clarifyingSummary = buildClarifyingSummary(
@@ -299,11 +311,71 @@ export function createMediaMatchingReducer(
           ],
         };
       }
+      case "startRefinement": {
+        const trimmedRefinement = action.refinementText.trim();
+        if (!trimmedRefinement) {
+          return state;
+        }
+
+        return {
+          ...state,
+          refinementStatus: "pending",
+          manualRefinementDraft: "",
+          appliedRefinements: [
+            ...state.appliedRefinements,
+            trimmedRefinement,
+          ],
+          transcript: [
+            ...state.transcript,
+            {
+              id: `refinement-${state.appliedRefinements.length + 1}`,
+              role: "user",
+              content: trimmedRefinement,
+              timestampLabel: "Refinement · just now",
+            },
+          ],
+        };
+      }
+      case "refinementSucceeded": {
+        const refinementSummary = buildSearchCompletedSummary(
+          buildClarifyingSummary(
+            state.clarifyingAnswers.outletTypes,
+            state.clarifyingAnswers.geographies,
+            state.clarifyingAnswers.focusPublications,
+            state.clarifyingAnswers.competitors,
+          ),
+          action.reporters.length,
+          action.querySummaryText,
+        );
+
+        return {
+          ...state,
+          refinementStatus: "success",
+          serverMatches: action.reporters,
+          searchError: null,
+          transcript: [
+            ...state.transcript,
+            {
+              id: `refinement-result-${state.appliedRefinements.length}`,
+              role: "assistant",
+              content: refinementSummary,
+              timestampLabel: "Refined results · just now",
+            },
+          ],
+        };
+      }
+      case "refinementFailed":
+        return {
+          ...state,
+          refinementStatus: "error",
+          searchError: action.error,
+        };
       case "setConversationId":
         return { ...state, conversationId: action.conversationId };
       case "restoreConversation": {
         const hasResults =
           action.reporters !== undefined && action.reporters.length > 0;
+        const restoredRefinements = action.refinements ?? [];
 
         if (hasResults) {
           const clarifyingSummary = buildClarifyingSummary(
@@ -317,6 +389,17 @@ export function createMediaMatchingReducer(
             action.reporters!.length,
           );
 
+          const refinementTranscriptEntries = restoredRefinements.flatMap(
+            (refinement, index) => [
+              {
+                id: `refinement-${index + 1}`,
+                role: "user" as const,
+                content: refinement,
+                timestampLabel: "Refinement · restored",
+              },
+            ],
+          );
+
           return {
             ...state,
             conversationId: action.conversationId,
@@ -327,6 +410,9 @@ export function createMediaMatchingReducer(
             searchStatus: "success",
             serverMatches: action.reporters!,
             resultsAreStale: false,
+            appliedRefinements: restoredRefinements,
+            refinementStatus:
+              restoredRefinements.length > 0 ? "success" : "idle",
             transcript: [
               {
                 id: "user-brief",
@@ -340,6 +426,7 @@ export function createMediaMatchingReducer(
                 content: summary,
                 timestampLabel: "Analysis · restored",
               },
+              ...refinementTranscriptEntries,
             ],
           };
         }

@@ -86,6 +86,7 @@ export class PersistedConversationRepository
       status: entity.status,
       prompt: entity.prompt ?? null,
       filters: (entity.filters as Record<string, unknown>) ?? {},
+      refinements: (entity.refinements as string[]) ?? [],
       resultSnapshot: entity.resultSnapshot ?? null,
       userId: entity.userId ?? null,
       createdAt: entity.createdAt,
@@ -102,6 +103,7 @@ export class PersistedConversationRepository
       status: entity.status,
       prompt: entity.prompt,
       filters: entity.filters,
+      refinements: entity.refinements,
       resultSnapshot: entity.resultSnapshot as object | null | undefined,
       userId: entity.userId,
     } as unknown as ConversationRecord;
@@ -115,6 +117,7 @@ export class PersistedConversationRepository
     target.status = source.status;
     target.prompt = source.prompt;
     target.filters = source.filters;
+    target.refinements = source.refinements as string[];
     target.resultSnapshot = source.resultSnapshot as object | null | undefined;
     target.userId = source.userId;
   }

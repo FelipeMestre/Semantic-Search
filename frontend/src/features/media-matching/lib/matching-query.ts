@@ -7,6 +7,7 @@ function normalizeOptionalValue(value: string) {
 
 export function buildMatchingSearchInput(
   state: MediaMatchingState,
+  refinements?: string[],
 ): MatchingSearchInput {
   return {
     ...(state.conversationId ? { conversationId: state.conversationId } : {}),
@@ -17,6 +18,7 @@ export function buildMatchingSearchInput(
       state.clarifyingAnswers.focusPublications,
     ),
     competitors: normalizeOptionalValue(state.clarifyingAnswers.competitors),
+    ...(refinements && refinements.length > 0 ? { refinements } : {}),
   };
 }
 
@@ -27,5 +29,6 @@ export function createMatchingSearchKey(input: MatchingSearchInput) {
     geographies: [...input.geographies].sort(),
     focusPublications: input.focusPublications?.trim() ?? "",
     competitors: input.competitors?.trim() ?? "",
+    refinements: input.refinements ?? [],
   });
 }

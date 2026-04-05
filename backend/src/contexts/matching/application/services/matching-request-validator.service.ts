@@ -49,5 +49,21 @@ export class MatchingRequestValidatorService implements MatchingRequestValidator
         );
       }
     });
+
+    if (request.refinements !== undefined) {
+      if (!Array.isArray(request.refinements)) {
+        throw new BadRequestException(
+          MATCHING_VALIDATION_MESSAGES.invalidRefinements,
+        );
+      }
+
+      request.refinements.forEach((value) => {
+        if (typeof value !== 'string' || value.trim().length === 0) {
+          throw new BadRequestException(
+            MATCHING_VALIDATION_MESSAGES.invalidRefinementEntry,
+          );
+        }
+      });
+    }
   }
 }

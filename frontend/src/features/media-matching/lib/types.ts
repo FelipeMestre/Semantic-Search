@@ -27,6 +27,7 @@ export interface MatchingSearchInput {
   geographies: Geography[];
   focusPublications?: string;
   competitors?: string;
+  refinements?: string[];
 }
 
 export interface ReporterScoreBreakdown {
@@ -136,4 +137,6 @@ export interface MediaMatchingState {
   serverMatches: ReporterMatch[];
   lastSuccessfulQueryKey: string | null;
   resultsAreStale: boolean;
+  appliedRefinements: string[];
+  refinementStatus: SearchStatus;
 }

@@ -220,6 +220,7 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
             ? { competitors: request.competitors }
             : {}),
         },
+        refinements: request.refinements ?? existing.refinements ?? [],
         resultSnapshot: {
           querySummary: result.querySummary,
           reporters: result.reporters,
@@ -263,6 +264,9 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
       ),
       focusPublications: request.focusPublications?.trim() || undefined,
       competitors: request.competitors?.trim() || undefined,
+      refinements: request.refinements
+        ?.map((refinement) => refinement.trim())
+        .filter((refinement) => refinement.length > 0),
     };
   }
 
@@ -272,6 +276,9 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
       request.competitors
         ? `Competitors or related announcements: ${request.competitors}`
         : undefined,
+      ...(request.refinements ?? []).map(
+        (refinement) => `Refinement: ${refinement}`,
+      ),
     ]
       .filter(Boolean)
       .join('\n\n');

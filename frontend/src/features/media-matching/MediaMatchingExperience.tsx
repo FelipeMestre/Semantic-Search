@@ -22,7 +22,6 @@ import {
 import { createInitialState, createMediaMatchingReducer } from "./lib/reducer";
 import {
   buildCsv,
-  buildRefinementAcknowledgement,
   getActiveScenario,
   getVisibleMatches,
 } from "./lib/selectors";
@@ -47,7 +46,8 @@ function buildHistoryFromTranscript(
       (message) =>
         message.id === "user-brief" ||
         message.id === "assistant-summary" ||
-        message.id.startsWith("manual-refinement"),
+        message.id.startsWith("manual-refinement") ||
+        message.id.startsWith("refinement-"),
     )
     .map((message) => ({
       id: message.id,
@@ -56,7 +56,9 @@ function buildHistoryFromTranscript(
           ? "Prompt"
           : message.id === "assistant-summary"
             ? "Current targeting"
-            : "Manual refinement",
+            : message.id.startsWith("refinement-result-")
+              ? "Refined results"
+              : "Refinement",
       content: message.content,
     }));
 }
@@ -147,6 +149,7 @@ export function MediaMatchingExperience({
               competitors: filters.competitors ?? "",
             },
             reporters,
+            refinements: conversation.refinements ?? [],
           });
         })
         .catch(() => initializeNewConversation());
@@ -193,16 +196,45 @@ export function MediaMatchingExperience({
   }, [visibleMatches, activeScenario.id]);
 
   const handleManualRefinementSubmit = useCallback(() => {
-    const acknowledgement = buildRefinementAcknowledgement(
-      state.manualRefinementDraft,
-      activeScenario,
-    );
+    const refinementText = state.manualRefinementDraft.trim();
+    if (!refinementText || !state.conversationId) {
+      return;
+    }
 
-    dispatch({
-      type: "applyManualRefinement",
-      applied: acknowledgement.applied,
+    const allRefinements = [...state.appliedRefinements, refinementText];
+
+    dispatch({ type: "startRefinement", refinementText });
+
+    const request = buildMatchingSearchInput(state, allRefinements);
+
+    startTransition(async () => {
+      const result = await runMatchingSearch(request);
+
+      if (result.status === "success") {
+        dispatch({
+          type: "refinementSucceeded",
+          reporters: result.data.reporters,
+          querySummaryText: buildQuerySummaryText(
+            result.data.querySummary,
+          ),
+        });
+
+        return;
+      }
+
+      dispatch({
+        type: "refinementFailed",
+        error: result.message,
+      });
     });
-  }, [state.manualRefinementDraft, activeScenario]);
+  }, [
+    state.manualRefinementDraft,
+    state.conversationId,
+    state.appliedRefinements,
+    state.draftBrief,
+    state.clarifyingAnswers,
+    runMatchingSearch,
+  ]);
 
   const handleRefinementChange = useCallback(
     (value: string) =>
@@ -330,6 +362,7 @@ export function MediaMatchingExperience({
             onRefinementChange={handleRefinementChange}
             onRefinementSubmit={handleManualRefinementSubmit}
             onExportCsv={handleExportCsv}
+            isRefining={state.refinementStatus === "pending" || isPending}
           />
         </CarouselSlide>
       </Carousel>

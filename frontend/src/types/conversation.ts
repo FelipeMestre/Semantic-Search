@@ -11,6 +11,7 @@ export interface ConversationResponse {
   status: string;
   prompt: string | null;
   filters: ConversationFilters;
+  refinements: string[];
   resultSnapshot: unknown | null;
   createdAt: string;
   updatedAt: string;
