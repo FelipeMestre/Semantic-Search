@@ -40,8 +40,8 @@ export type IngestArticlesDateField =
 
 export const INGEST_ARTICLES_VALIDATION_PATTERNS = {
   ISO_8601_DATE_OR_DATETIME:
-    /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+\-]\d{2}:\d{2})?)?$/,
-  TIMEZONE_SUFFIX: /(?:Z|[+\-]\d{2}:\d{2})$/,
+    /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})?)?$/,
+  TIMEZONE_SUFFIX: /(?:Z|[+-]\d{2}:\d{2})$/,
 } as const;
 
 export const INGEST_ARTICLES_DATE_TOKENS = {
