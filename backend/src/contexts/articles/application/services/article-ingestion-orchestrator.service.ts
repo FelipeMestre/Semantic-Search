@@ -18,7 +18,7 @@ import { normalizeText } from '../../../../shared/utils/text-normalization.util'
 import type { FetchArticlesResult } from '../../domain/contracts/fetch-articles.contract';
 import type { Article } from '../../domain/entities/article.entity';
 import type { ArticleIngestionOrchestratorContract } from '../contracts/article-ingestion-orchestrator.contract';
-import type { ArticlesBatchDeduplicationServiceContract } from '../contracts/articles-batch-deduplication-service.contract';
+import type { ArticlesBatchDeduplicationContract } from '../../domain/contracts/articles-batch-deduplication.contract';
 import type { ArticlesPersistenceServiceContract } from '../contracts/articles-persistence-service.contract';
 import type { FetchNewsCoordinatorContract } from '../contracts/fetch-news-coordinator.contract';
 import type { FetchedArticlePreparationServiceContract } from '../contracts/fetched-article-preparation-service.contract';
@@ -34,7 +34,7 @@ export class ArticleIngestionOrchestrator implements ArticleIngestionOrchestrato
     @Inject(ARTICLE_PREPARATION_SERVICE)
     private readonly fetchedArticlePreparationService: FetchedArticlePreparationServiceContract,
     @Inject(ARTICLE_BATCH_DEDUPLICATION_SERVICE)
-    private readonly articlesBatchDeduplicationService: ArticlesBatchDeduplicationServiceContract,
+    private readonly articlesBatchDeduplicationService: ArticlesBatchDeduplicationContract,
     @Inject(ARTICLES_PERSISTENCE_SERVICE)
     private readonly articlesPersistenceService: ArticlesPersistenceServiceContract,
     @Inject(EMBEDDINGS_PROVIDER)

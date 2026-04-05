@@ -2,7 +2,7 @@ export type FlowStep = "initial" | "clarifying" | "results";
 
 export type OutletType = string;
 
-export type Geography = "us-only" | "us-eu-uk" | "us" | "us/uk" | "global";
+export type Geography = "us-only" | "us-eu-uk" | "global";
 
 export interface SelectionOption<T extends string = string> {
   id: T;
@@ -69,14 +69,20 @@ export interface ReporterMatch {
   articles: ArticleReference[];
 }
 
+export const REFINEMENT_IDS = {
+  ONLY_TRADES: "only-trades",
+  EXCLUDE_NEWSLETTERS: "exclude-newsletters",
+  FAVOR_CLIMATE_TECH: "favor-climate-tech",
+  FAVOR_AUTOMATION: "favor-automation",
+  INCLUDE_GLOBAL_PRESS: "include-global-press",
+  EXCLUDE_HYPE: "exclude-hype",
+} as const;
+
+export type RefinementId =
+  (typeof REFINEMENT_IDS)[keyof typeof REFINEMENT_IDS];
+
 export interface RefinementOption {
-  id:
-    | "only-trades"
-    | "exclude-newsletters"
-    | "favor-climate-tech"
-    | "favor-automation"
-    | "include-global-press"
-    | "exclude-hype";
+  id: RefinementId;
   label: string;
   hint: string;
   keywords: string[];
@@ -124,13 +130,14 @@ export interface Scenario {
 
 export interface MediaMatchingState {
   conversationId: string | null;
+  conversationError: string | null;
   flowStep: FlowStep;
   unlockedSteps: FlowStep[];
   activeScenarioId: ScenarioId;
   draftBrief: string;
   clarifyingAnswers: ClarifyingAnswers;
   transcript: ChatMessage[];
-  activeRefinementIds: RefinementOption["id"][];
+  activeRefinementIds: RefinementId[];
   manualRefinementDraft: string;
   searchStatus: SearchStatus;
   searchError: string | null;

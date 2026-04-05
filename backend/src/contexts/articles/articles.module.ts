@@ -5,6 +5,8 @@ import { NewsApiProvider } from '../../shared/infrastructure/dataProvider/newsap
 import {
   ARTICLE_BATCH_DEDUPLICATION_SERVICE,
   ARTICLE_CONTENT_SANITIZER,
+  ARTICLE_DEDUPLICATION_SERVICE,
+  ARTICLE_INDEXABILITY_VALIDATOR,
   ARTICLE_INGESTION_ORCHESTRATOR,
   ARTICLE_INGESTION_SERVICE,
   ARTICLE_MINIMUM_FIELDS_VALIDATOR,
@@ -13,22 +15,30 @@ import {
   ARTICLE_URL_CANONICALIZER,
   ARTICLES_PERSISTENCE_SERVICE,
   AUTHOR_NAME_NORMALIZER,
+  AUTHOR_RESOLUTION_SERVICE,
   FETCH_NEWS_COORDINATOR,
   INGEST_ARTICLES_REQUEST_VALIDATOR,
+  MEDIA_OUTLET_METADATA_SERVICE,
   MEDIA_OUTLET_NAME_NORMALIZER,
+  MEDIA_OUTLET_RESOLUTION_SERVICE,
 } from './articles.constants';
-import { ArticlesBatchDeduplicationService } from './application/services/articles-batch-deduplication.service';
+import { ArticleDeduplicationService } from './application/services/article-deduplication.service';
 import { ArticlesPersistenceService } from './application/services/articles-persistence.service';
 import { ArticleIngestionOrchestrator } from './application/services/article-ingestion-orchestrator.service';
 import { ArticleIngestionService } from './application/services/article-ingestion.service';
+import { AuthorResolutionService } from './application/services/author-resolution.service';
 import { FetchedArticlePreparationService } from './application/services/fetched-article-preparation.service';
+import { FetchNewsCoordinator } from './application/services/fetch-news.coordinator';
 import { IngestArticlesRequestValidator } from './application/services/ingest-articles-request-validator.service';
-import { AuthorNameNormalizer } from './domain/services/author-name-normalizer.service';
+import { MediaOutletMetadataService } from './application/services/media-outlet-metadata.service';
+import { MediaOutletResolutionService } from './application/services/media-outlet-resolution.service';
+import { ArticleIndexabilityValidator } from './domain/services/article-indexability-validator.service';
 import { ArticleContentSanitizer } from './domain/services/article-content-sanitizer.service';
 import { ArticleMinimumFieldsValidator } from './domain/services/article-minimum-fields-validator.service';
 import { ArticleUrlCanonicalizer } from './domain/services/article-url-canonicalizer.service';
+import { ArticlesBatchDeduplicationService } from './domain/services/articles-batch-deduplication.service';
+import { AuthorNameNormalizer } from './domain/services/author-name-normalizer.service';
 import { MediaOutletNameNormalizer } from './domain/services/media-outlet-name-normalizer.service';
-import { FetchNewsCoordinator } from './infrastructure/fetch-news-coordinator/fetch-news.coordinator';
 import { ArticlesController } from './presentation/http/controllers/articles.controller';
 
 @Module({
@@ -38,10 +48,15 @@ import { ArticlesController } from './presentation/http/controllers/articles.con
     ArticleUrlCanonicalizer,
     ArticleContentSanitizer,
     ArticleMinimumFieldsValidator,
+    ArticleIndexabilityValidator,
     MediaOutletNameNormalizer,
     AuthorNameNormalizer,
-    FetchedArticlePreparationService,
     ArticlesBatchDeduplicationService,
+    FetchedArticlePreparationService,
+    ArticleDeduplicationService,
+    AuthorResolutionService,
+    MediaOutletResolutionService,
+    MediaOutletMetadataService,
     ArticlesPersistenceService,
     ArticleIngestionOrchestrator,
     ArticleIngestionService,
@@ -67,6 +82,10 @@ import { ArticlesController } from './presentation/http/controllers/articles.con
       useExisting: ArticleMinimumFieldsValidator,
     },
     {
+      provide: ARTICLE_INDEXABILITY_VALIDATOR,
+      useExisting: ArticleIndexabilityValidator,
+    },
+    {
       provide: MEDIA_OUTLET_NAME_NORMALIZER,
       useExisting: MediaOutletNameNormalizer,
     },
@@ -75,12 +94,28 @@ import { ArticlesController } from './presentation/http/controllers/articles.con
       useExisting: AuthorNameNormalizer,
     },
     {
+      provide: ARTICLE_BATCH_DEDUPLICATION_SERVICE,
+      useExisting: ArticlesBatchDeduplicationService,
+    },
+    {
       provide: ARTICLE_PREPARATION_SERVICE,
       useExisting: FetchedArticlePreparationService,
     },
     {
-      provide: ARTICLE_BATCH_DEDUPLICATION_SERVICE,
-      useExisting: ArticlesBatchDeduplicationService,
+      provide: ARTICLE_DEDUPLICATION_SERVICE,
+      useExisting: ArticleDeduplicationService,
+    },
+    {
+      provide: AUTHOR_RESOLUTION_SERVICE,
+      useExisting: AuthorResolutionService,
+    },
+    {
+      provide: MEDIA_OUTLET_RESOLUTION_SERVICE,
+      useExisting: MediaOutletResolutionService,
+    },
+    {
+      provide: MEDIA_OUTLET_METADATA_SERVICE,
+      useExisting: MediaOutletMetadataService,
     },
     {
       provide: ARTICLES_PERSISTENCE_SERVICE,

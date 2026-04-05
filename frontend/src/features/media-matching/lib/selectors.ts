@@ -1,11 +1,12 @@
 import { matchesGeographySelection } from "./geography";
 import { buildManualRefinementAcknowledgement } from "./format";
 import { scenarios } from "./mock-data";
-import type {
-  MediaMatchingState,
-  RefinementOption,
-  ReporterMatch,
-  Scenario,
+import {
+  REFINEMENT_IDS,
+  type MediaMatchingState,
+  type RefinementOption,
+  type ReporterMatch,
+  type Scenario,
 } from "./types";
 
 function tokenize(value: string) {
@@ -71,20 +72,20 @@ export function getVisibleMatches(state: MediaMatchingState): ReporterMatch[] {
       }
 
       if (
-        state.activeRefinementIds.includes("only-trades") &&
+        state.activeRefinementIds.includes(REFINEMENT_IDS.ONLY_TRADES) &&
         !match.outletTypes.includes("trade-specialist")
       ) {
         return false;
       }
 
       if (
-        state.activeRefinementIds.includes("exclude-newsletters") &&
+        state.activeRefinementIds.includes(REFINEMENT_IDS.EXCLUDE_NEWSLETTERS) &&
         match.outletTypes.includes("newsletters")
       ) {
         return false;
       }
 
-      if (state.activeRefinementIds.includes("exclude-hype")) {
+      if (state.activeRefinementIds.includes(REFINEMENT_IDS.EXCLUDE_HYPE)) {
         const reporterText = buildReporterSearchText(match);
         const containsHypeKeyword = [
           "hype",
@@ -105,7 +106,7 @@ export function getVisibleMatches(state: MediaMatchingState): ReporterMatch[] {
       let score = match.score;
 
       if (
-        state.activeRefinementIds.includes("favor-climate-tech") &&
+        state.activeRefinementIds.includes(REFINEMENT_IDS.FAVOR_CLIMATE_TECH) &&
         matchesTopicCluster(match, [
           "battery",
           "climate",
@@ -119,7 +120,7 @@ export function getVisibleMatches(state: MediaMatchingState): ReporterMatch[] {
       }
 
       if (
-        state.activeRefinementIds.includes("favor-automation") &&
+        state.activeRefinementIds.includes(REFINEMENT_IDS.FAVOR_AUTOMATION) &&
         matchesTopicCluster(match, [
           "automation",
           "hospitality",
@@ -133,7 +134,7 @@ export function getVisibleMatches(state: MediaMatchingState): ReporterMatch[] {
       }
 
       if (
-        state.activeRefinementIds.includes("include-global-press") &&
+        state.activeRefinementIds.includes(REFINEMENT_IDS.INCLUDE_GLOBAL_PRESS) &&
         Boolean(match.countryCode) &&
         match.countryCode !== "US"
       ) {

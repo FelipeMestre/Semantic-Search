@@ -7,7 +7,7 @@ import type {
   Geography,
   MediaMatchingState,
   OutletType,
-  RefinementOption,
+  RefinementId,
   ReporterMatch,
   ScenarioId,
 } from "./types";
@@ -30,7 +30,7 @@ export type MediaMatchingAction =
     }
   | { type: "searchFailed"; error: string }
   | { type: "updateManualRefinementDraft"; value: string }
-  | { type: "applyManualRefinement"; applied: RefinementOption["id"][] }
+  | { type: "applyManualRefinement"; applied: RefinementId[] }
   | { type: "startRefinement"; refinementText: string }
   | {
       type: "refinementSucceeded";
@@ -39,6 +39,8 @@ export type MediaMatchingAction =
     }
   | { type: "refinementFailed"; error: string }
   | { type: "setConversationId"; conversationId: string }
+  | { type: "conversationFailed"; error: string }
+  | { type: "clearConversationError" }
   | {
       type: "restoreConversation";
       conversationId: string;
@@ -66,6 +68,7 @@ function buildInitialState(
 
   return {
     conversationId: null,
+    conversationError: null,
     flowStep: "initial",
     unlockedSteps: ["initial"],
     activeScenarioId: scenarioId,
@@ -371,7 +374,11 @@ export function createMediaMatchingReducer(
           searchError: action.error,
         };
       case "setConversationId":
-        return { ...state, conversationId: action.conversationId };
+        return { ...state, conversationId: action.conversationId, conversationError: null };
+      case "conversationFailed":
+        return { ...state, conversationError: action.error };
+      case "clearConversationError":
+        return { ...state, conversationError: null };
       case "restoreConversation": {
         const hasResults =
           action.reporters !== undefined && action.reporters.length > 0;
@@ -403,6 +410,7 @@ export function createMediaMatchingReducer(
           return {
             ...state,
             conversationId: action.conversationId,
+            conversationError: null,
             draftBrief: action.brief,
             clarifyingAnswers: action.clarifyingAnswers,
             flowStep: "results",
@@ -434,6 +442,7 @@ export function createMediaMatchingReducer(
         return {
           ...state,
           conversationId: action.conversationId,
+          conversationError: null,
           draftBrief: action.brief,
           clarifyingAnswers: action.clarifyingAnswers,
           flowStep: action.brief.trim() ? "clarifying" : "initial",
