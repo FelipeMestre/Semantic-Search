@@ -37,6 +37,24 @@ export class IngestSourcesRequestValidatorService implements IngestSourcesReques
       request.category = request.category.trim().toLowerCase();
     }
 
+    if (request.categories !== undefined) {
+      if (!Array.isArray(request.categories)) {
+        throw new BadRequestException(
+          SOURCES_VALIDATION_MESSAGES.categoriesMustBeArray,
+        );
+      }
+
+      request.categories = request.categories.map((category) => {
+        if (typeof category !== 'string' || category.trim().length === 0) {
+          throw new BadRequestException(
+            SOURCES_VALIDATION_MESSAGES.categoriesMustBeArray,
+          );
+        }
+
+        return category.trim().toLowerCase();
+      });
+    }
+
     if (request.country !== undefined) {
       if (
         typeof request.country !== 'string' ||

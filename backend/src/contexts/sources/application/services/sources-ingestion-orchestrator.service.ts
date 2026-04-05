@@ -24,39 +24,52 @@ export class SourcesIngestionOrchestrator implements SourcesIngestionServiceCont
   async ingestSources(
     request: IngestSourcesRequestDto,
   ): Promise<IngestSourcesResultDto> {
-    const fetchSourcesResult = await this.fetchSourcesCoordinator.fetchSources({
-      providers: request.providers,
-      filters: {
-        category: request.category,
-        country: request.country,
-      },
-    });
+    const categories = this.resolveRequestedCategories(request);
+    const providerSummaryByName = new Map<string, PersistSourcesSummaryDto>();
 
-    const providerResults: IngestSourcesProviderResultDto[] = [];
+    for (const category of categories) {
+      const fetchSourcesResult =
+        await this.fetchSourcesCoordinator.fetchSources({
+          providers: request.providers,
+          filters: {
+            category,
+            country: request.country,
+          },
+        });
 
-    for (const providerResult of fetchSourcesResult.providerResults) {
-      const persistenceSummary =
-        await this.sourcesPersistenceService.persistSources(
+      for (const providerResult of fetchSourcesResult.providerResults) {
+        const persistenceSummary =
+          await this.sourcesPersistenceService.persistSources(
+            providerResult.provider,
+            providerResult.sources.map(
+              (source) =>
+                new Source(
+                  providerResult.provider,
+                  source.providerSourceId,
+                  source.name,
+                  source.description,
+                  source.url,
+                  source.category,
+                  source.language,
+                  source.countryCode,
+                ),
+            ),
+          );
+
+        const currentSummary = providerSummaryByName.get(providerResult.provider);
+
+        providerSummaryByName.set(
           providerResult.provider,
-          providerResult.sources.map(
-            (source) =>
-              new Source(
-                providerResult.provider,
-                source.providerSourceId,
-                source.name,
-                source.description,
-                source.url,
-                source.category,
-                source.language,
-                source.countryCode,
-              ),
-          ),
+          currentSummary === undefined
+            ? persistenceSummary
+            : this.mergePersistenceSummaries(currentSummary, persistenceSummary),
         );
-
-      providerResults.push(
-        this.mapProviderResult(providerResult.provider, persistenceSummary),
-      );
+      }
     }
+
+    const providerResults = Array.from(providerSummaryByName.entries()).map(
+      ([provider, summary]) => this.mapProviderResult(provider, summary),
+    );
 
     return {
       providerResults,
@@ -89,6 +102,35 @@ export class SourcesIngestionOrchestrator implements SourcesIngestionServiceCont
         0,
       ),
     };
+  }
+
+  private resolveRequestedCategories(request: IngestSourcesRequestDto): Array<
+    string | undefined
+  > {
+    if (request.categories !== undefined && request.categories.length > 0) {
+      return Array.from(new Set(request.categories));
+    }
+
+    if (request.category !== undefined) {
+      return [request.category];
+    }
+
+    return [undefined];
+  }
+
+  private mergePersistenceSummaries(
+    left: PersistSourcesSummaryDto,
+    right: PersistSourcesSummaryDto,
+  ): PersistSourcesSummaryDto {
+    return new PersistSourcesSummaryDto(
+      left.fetched + right.fetched,
+      left.persistedSources + right.persistedSources,
+      left.createdOutlets + right.createdOutlets,
+      left.updatedOutlets + right.updatedOutlets,
+      left.createdCountries + right.createdCountries,
+      left.createdOutletTypes + right.createdOutletTypes,
+      left.skippedNonEnglish + right.skippedNonEnglish,
+    );
   }
 
   private mapProviderResult(

@@ -1,0 +1,59 @@
+{
+  "countries": ["gb", "us", "ca", "jp"],
+  "categories": [
+    "general",
+    "technology",
+    "business",
+    "sports",
+    "entertainment",
+    "health",
+    "science"
+  ],
+  "briefs": [
+    {
+      "id": "battery-silicon",
+      "topics": [
+        "metallurgical silicon",
+        "domestically sourced silicon",
+        "battery materials",
+        "critical minerals",
+        "EV supply chain",
+        "US supply chain",
+        "advanced materials",
+        "battery manufacturing",
+        "industrial decarbonization",
+        "climate tech"
+      ]
+    },
+    {
+      "id": "restaurant-robotics-seed",
+      "topics": [
+        "restaurant robotics",
+        "kitchen automation",
+        "quick serve restaurant",
+        "foodservice automation",
+        "restaurant operations",
+        "labor automation",
+        "throughput improvement",
+        "robotics startup",
+        "seed funding",
+        "restaurant tech"
+      ]
+    },
+    {
+      "id": "mortgage-fintech-aws",
+      "topics": [
+        "mortgage fintech",
+        "mortgage technology",
+        "aws partnership",
+        "cloud infrastructure",
+        "cloud compliance",
+        "financial services cloud",
+        "lending platform",
+        "fintech compliance",
+        "latency reduction",
+        "cost optimization"
+      ]
+    }
+  ]
+}
