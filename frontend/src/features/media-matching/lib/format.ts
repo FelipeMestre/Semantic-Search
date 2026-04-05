@@ -27,6 +27,10 @@ export function formatConfidence(confidence: number) {
   return `${Math.round(confidence * 100)}% confidence`;
 }
 
+export function formatScorePercentage(value: number) {
+  return `${Math.round(value * 100)}%`;
+}
+
 export function slugToLabel(value: string) {
   return value
     .split("-")

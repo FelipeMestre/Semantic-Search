@@ -36,9 +36,6 @@ import { splitCommaSeparatedList } from '../../../../shared/utils/text-normaliza
 interface ReporterGroup {
   reporterKey: string;
   reporterName: string;
-  outletName: string;
-  outletTypes: string[];
-  countryCode?: string;
   articles: ReporterArticleCandidate[];
 }
 
@@ -142,9 +139,6 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
           requestedOutletTypes: normalizedRequest.outletTypes,
           reporterKey: group.reporterKey,
           reporterName: group.reporterName,
-          outletName: group.outletName,
-          outletTypes: group.outletTypes,
-          countryCode: group.countryCode,
           articles: group.articles,
         });
 
@@ -163,7 +157,8 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
           Date.parse(right.articles[0]?.publishedAt ?? '') -
             Date.parse(left.articles[0]?.publishedAt ?? '')
         );
-      });
+      })
+      .slice(0, MATCHING_LIMITS.MAX_REPORTERS);
 
     const result = new MatchingResultDto(
       MatchingQuerySummaryDto.fromRequest(normalizedRequest),
@@ -420,24 +415,17 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
     candidates: ReporterArticleCandidate[],
   ): Map<string, ReporterGroup> {
     return candidates.reduce((groups, candidate) => {
-      const reporterKey = `${candidate.reporterNormalizedName}::${candidate.outletNormalizedName}`;
+      const reporterKey = candidate.reporterNormalizedName;
       const existingGroup = groups.get(reporterKey);
 
       if (existingGroup) {
         existingGroup.articles.push(candidate);
-        existingGroup.outletTypes = Array.from(
-          new Set([...existingGroup.outletTypes, ...candidate.outletTypes]),
-        );
-        existingGroup.countryCode ??= candidate.countryCode;
         return groups;
       }
 
       groups.set(reporterKey, {
         reporterKey,
         reporterName: candidate.reporterName,
-        outletName: candidate.outletName,
-        outletTypes: candidate.outletTypes,
-        countryCode: candidate.countryCode,
         articles: [candidate],
       });
 

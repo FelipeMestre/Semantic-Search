@@ -32,9 +32,6 @@ interface RankReporterParams {
   requestedOutletTypes: MatchingOutletType[];
   reporterKey: string;
   reporterName: string;
-  outletName: string;
-  outletTypes: string[];
-  countryCode?: string;
   articles: ReporterArticleCandidate[];
 }
 
@@ -44,33 +41,42 @@ export class MatchingRankingService {
     requestedOutletTypes,
     reporterKey,
     reporterName,
-    outletName,
-    outletTypes,
-    countryCode,
     articles,
   }: RankReporterParams): ReporterMatch {
-    const matchedArticles = articles
-      .map(
-        (article) =>
-          new MatchedArticle(
-            article.articleKey,
-            article.url,
-            article.title,
-            article.outletName,
-            article.publishedAt,
-            article.description,
-            this.toSimilarityScore(article.distance),
-            this.calculateArticleRecencyScore(article.publishedAt),
-            article.topics,
-          ),
-      )
-      .sort((left, right) => {
-        return (
-          right.similarityScore - left.similarityScore ||
-          Date.parse(right.publishedAt) - Date.parse(left.publishedAt)
-        );
-      })
-      .slice(0, MATCHING_LIMITS.MAX_ARTICLES_PER_REPORTER);
+    const rankedArticles = [...articles].sort((left, right) => {
+      return (
+        this.toSimilarityScore(right.distance) -
+          this.toSimilarityScore(left.distance) ||
+        Date.parse(right.publishedAt) - Date.parse(left.publishedAt)
+      );
+    });
+    const selectedArticles = rankedArticles.slice(
+      0,
+      MATCHING_LIMITS.MAX_ARTICLES_PER_REPORTER,
+    );
+    const primaryArticle = selectedArticles[0] ?? rankedArticles[0];
+    const outletTypes = Array.from(
+      new Set(selectedArticles.flatMap((article) => article.outletTypes)),
+    );
+    const countryCode =
+      primaryArticle?.countryCode ??
+      selectedArticles.find((article) => article.countryCode)?.countryCode ??
+      null;
+    const outletName = primaryArticle?.outletName ?? '';
+    const matchedArticles = selectedArticles.map(
+      (article) =>
+        new MatchedArticle(
+          article.articleKey,
+          article.url,
+          article.title,
+          article.outletName,
+          article.publishedAt,
+          article.description,
+          this.toSimilarityScore(article.distance),
+          this.calculateArticleRecencyScore(article.publishedAt),
+          article.topics,
+        ),
+    );
 
     const scoreBreakdown: ReporterScoreBreakdown = {
       semanticSimilarityScore:
@@ -87,7 +93,7 @@ export class MatchingRankingService {
       reporterName,
       outletName,
       outletTypes,
-      countryCode ?? null,
+      countryCode,
       this.calculateReporterScore(scoreBreakdown),
       scoreBreakdown,
       [],

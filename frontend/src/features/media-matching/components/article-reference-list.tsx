@@ -1,7 +1,7 @@
 import type { ArticleReference } from "../lib/types";
 
 import { Badge } from "@/components/ui/badge";
-import { formatDate } from "../lib/format";
+import { formatDate, formatScorePercentage } from "../lib/format";
 
 interface ArticleReferenceListProps {
   articles: ArticleReference[];
@@ -36,6 +36,28 @@ export function ArticleReferenceList({ articles }: ArticleReferenceListProps) {
             <div className="mt-1.5 break-words text-xs font-medium text-secondary">
               {article.outlet}
             </div>
+            {article.similarityScore !== undefined ||
+            article.recencyScore !== undefined ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {article.similarityScore !== undefined ? (
+                  <Badge
+                    tone="accent"
+                    className="max-w-full whitespace-normal break-words text-center"
+                  >
+                    Semantic match{" "}
+                    {formatScorePercentage(article.similarityScore)}
+                  </Badge>
+                ) : null}
+                {article.recencyScore !== undefined ? (
+                  <Badge
+                    tone="success"
+                    className="max-w-full whitespace-normal break-words text-center"
+                  >
+                    Recency {formatScorePercentage(article.recencyScore)}
+                  </Badge>
+                ) : null}
+              </div>
+            ) : null}
             {article.description ? (
               <p className="mt-2 break-words text-sm leading-6 text-ink-muted">
                 {article.description}
