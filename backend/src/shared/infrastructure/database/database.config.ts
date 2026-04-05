@@ -9,11 +9,13 @@ import {
 import { ArticleEntity } from './entities/article.entity';
 import { AuthorEntity } from './entities/author.entity';
 import { MediaOutletEntity } from './entities/media-outlet.entity';
+import { MediaOutletSynonymEntity } from './entities/media-outlet-synonym.entity';
 
-const databaseUrl = process.env[DATABASE_ENVIRONMENT_VARIABLES.DATABASE_URL];
+const databaseUrl =
+  process.env[DATABASE_ENVIRONMENT_VARIABLES.DATABASE_SERVICE_URL];
 
 if (!databaseUrl) {
-  throw new Error(DATABASE_ERROR_MESSAGES.MISSING_DATABASE_URL);
+  throw new Error(DATABASE_ERROR_MESSAGES.MISSING_DATABASE_SERVICE_URL);
 }
 
 export const databaseConfig = defineConfig({
@@ -23,6 +25,7 @@ export const databaseConfig = defineConfig({
     ArticleEntity,
     AuthorEntity,
     MediaOutletEntity,
+    MediaOutletSynonymEntity,
     join(process.cwd(), DATABASE_MIKRO_ORM_PATHS.ENTITIES_JS),
   ],
   entitiesTs: [join(process.cwd(), DATABASE_MIKRO_ORM_PATHS.ENTITIES_TS)],
