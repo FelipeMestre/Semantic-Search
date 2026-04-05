@@ -27,7 +27,12 @@ async function loadOutletTypeOptions() {
   }
 }
 
-export default async function Home() {
+interface HomeProps {
+  searchParams: Promise<{ conversationId?: string }>;
+}
+
+export default async function Home({ searchParams }: HomeProps) {
+  const resolvedSearchParams = await searchParams;
   const outletTypeOptionsResult = await loadOutletTypeOptions();
 
   return (
@@ -35,6 +40,7 @@ export default async function Home() {
       runMatchingSearch={runMatchingSearchAction}
       outletTypeOptions={outletTypeOptionsResult.options}
       outletTypeOptionsError={outletTypeOptionsResult.error}
+      initialConversationId={resolvedSearchParams.conversationId}
     />
   );
 }

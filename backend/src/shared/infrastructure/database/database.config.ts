@@ -8,6 +8,7 @@ import {
 } from './database.constants';
 import { ArticleEntity } from './entities/article.entity';
 import { AuthorEntity } from './entities/author.entity';
+import { ConversationEntity } from './entities/conversation.entity';
 import { CountryEntity } from './entities/country.entity';
 import { MediaOutletOutletTypeEntity } from './entities/media-outlet-outlet-type.entity';
 import { MediaOutletSourceEntity } from './entities/media-outlet-source.entity';
@@ -28,6 +29,7 @@ export const databaseConfig = defineConfig({
   entities: [
     ArticleEntity,
     AuthorEntity,
+    ConversationEntity,
     CountryEntity,
     OutletTypeEntity,
     MediaOutletEntity,

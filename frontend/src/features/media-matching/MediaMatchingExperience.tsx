@@ -1,13 +1,20 @@
 "use client";
 
-import { useCallback, useMemo, useReducer, useTransition } from "react";
-
+import { useEffect, useMemo, useReducer, useRef, useTransition, useCallback } from "react";
 import { Carousel, CarouselSlide } from "@/components/ui/carousel";
+import {
+  createConversation,
+  getConversation,
+} from "@/services/conversation-api";
 
 import { buildClarifyingSummary } from "./lib/format";
 import { getAdjacentFlowStep, getFlowStepIndex } from "./lib/flow";
-import type { MatchingSearchActionResult } from "./lib/matching-contracts";
+import type {
+  MatchingReporterApiDto,
+  MatchingSearchActionResult,
+} from "./lib/matching-contracts";
 import { getScenarioList } from "./lib/mock-data";
+import { mapReporter } from "./server/matching-mappers";
 import {
   buildMatchingSearchInput,
   createMatchingSearchKey,
@@ -20,7 +27,9 @@ import {
   getVisibleMatches,
 } from "./lib/selectors";
 import type {
+  Geography,
   MatchingSearchInput,
+  OutletType,
   OutletTypeOption,
   ScenarioHistoryItem,
 } from "./lib/types";
@@ -67,12 +76,14 @@ interface MediaMatchingExperienceProps {
   ) => Promise<MatchingSearchActionResult>;
   outletTypeOptions: OutletTypeOption[];
   outletTypeOptionsError?: string | null;
+  initialConversationId?: string;
 }
 
 export function MediaMatchingExperience({
   runMatchingSearch,
   outletTypeOptions,
   outletTypeOptionsError,
+  initialConversationId,
 }: MediaMatchingExperienceProps) {
   const availableOutletTypeIds = useMemo(
     () => outletTypeOptions.map((option) => option.id),
@@ -89,6 +100,60 @@ export function MediaMatchingExperience({
   );
   const [isPending, startTransition] = useTransition();
   const scenarios = useMemo(() => getScenarioList(), []);
+  const conversationInitializedRef = useRef(false);
+
+  useEffect(() => {
+    if (conversationInitializedRef.current) {
+      return;
+    }
+
+    conversationInitializedRef.current = true;
+
+    function applyNewConversation(conversationId: string) {
+      dispatch({ type: "setConversationId", conversationId });
+
+      const url = new URL(window.location.href);
+      url.searchParams.set("conversationId", conversationId);
+      window.history.replaceState({}, "", url.toString());
+    }
+
+    function initializeNewConversation() {
+      createConversation()
+        .then((conversation) => applyNewConversation(conversation.id))
+        .catch(() => {});
+    }
+
+    if (initialConversationId) {
+      getConversation(initialConversationId)
+        .then((conversation) => {
+          const filters = conversation.filters ?? {};
+          const snapshot = conversation.resultSnapshot as {
+            reporters?: MatchingReporterApiDto[];
+          } | null;
+          const snapshotReporters = snapshot?.reporters;
+          const reporters =
+            Array.isArray(snapshotReporters) && snapshotReporters.length > 0
+              ? snapshotReporters.map(mapReporter)
+              : undefined;
+
+          dispatch({
+            type: "restoreConversation",
+            conversationId: conversation.id,
+            brief: conversation.prompt ?? "",
+            clarifyingAnswers: {
+              outletTypes: (filters.outletTypes ?? []) as OutletType[],
+              geographies: (filters.geographies ?? []) as Geography[],
+              focusPublications: filters.focusPublications ?? "",
+              competitors: filters.competitors ?? "",
+            },
+            reporters,
+          });
+        })
+        .catch(() => initializeNewConversation());
+    } else {
+      initializeNewConversation();
+    }
+  }, [initialConversationId]);
   const activeScenario = useMemo(() => getActiveScenario(state), [state]);
   const visibleMatches = useMemo(
     () => getVisibleMatches(state),
@@ -193,12 +258,20 @@ export function MediaMatchingExperience({
       previousDisabled={!previousStep || isSearching}
       nextDisabled={!nextStep || isSearching}
       primaryActionLabel="New Pitch"
-      onPrimaryAction={() => dispatch({ type: "reset" })}
-      secondaryActionLabel={
-        state.flowStep === "results" && visibleMatches.length > 0
-          ? "Export Report"
-          : undefined
-      }
+      onPrimaryAction={() => {
+        dispatch({ type: "reset" });
+        createConversation()
+          .then((conversation) => {
+            dispatch({
+              type: "setConversationId",
+              conversationId: conversation.id,
+            });
+            const url = new URL(window.location.href);
+            url.searchParams.set("conversationId", conversation.id);
+            window.history.replaceState({}, "", url.toString());
+          })
+          .catch(() => {});
+      }}
       onSecondaryAction={
         state.flowStep === "results" && visibleMatches.length > 0
           ? handleExportCsv

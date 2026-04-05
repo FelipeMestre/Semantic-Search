@@ -1,4 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { PERSISTED_CONVERSATION_REPOSITORY } from '../../../../shared/infrastructure/database/database.constants';
+import type { PersistedConversationRepositoryContract } from '../../../../shared/infrastructure/database/contracts/persisted-conversation-repository.contract';
 import type { InfrastructureLoggerContract } from '../../../../shared/infrastructure/logging/contracts/infrastructure-logger.contract';
 import {
   INFRASTRUCTURE_LOGGER,
@@ -52,6 +54,8 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
     private readonly embeddingsProvider: EmbeddingsProviderContract,
     @Inject(VECTOR_STORE_PROVIDER)
     private readonly vectorStoreProvider: VectorStoreProviderContract,
+    @Inject(PERSISTED_CONVERSATION_REPOSITORY)
+    private readonly conversationRepository: PersistedConversationRepositoryContract,
     @Inject(INFRASTRUCTURE_LOGGER)
     private readonly infrastructureLogger: InfrastructureLoggerContract,
     private readonly matchingRankingService: MatchingRankingService,
@@ -182,7 +186,60 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
       message: 'Returning semantic matching result.',
     });
 
+    if (request.conversationId) {
+      await this.persistConversation(request, result);
+    }
+
     return result;
+  }
+
+  private async persistConversation(
+    request: MatchingRequestDto,
+    result: MatchingResultDto,
+  ): Promise<void> {
+    try {
+      const existing = await this.conversationRepository.findById(
+        request.conversationId!,
+      );
+
+      if (!existing) {
+        return;
+      }
+
+      await this.conversationRepository.save({
+        ...existing,
+        prompt: request.brief,
+        status: 'submitted',
+        filters: {
+          outletTypes: request.outletTypes,
+          geographies: request.geographies,
+          ...(request.focusPublications
+            ? { focusPublications: request.focusPublications }
+            : {}),
+          ...(request.competitors
+            ? { competitors: request.competitors }
+            : {}),
+        },
+        resultSnapshot: {
+          querySummary: result.querySummary,
+          reporters: result.reporters,
+          totalCandidateArticles: result.totalCandidateArticles,
+        },
+      });
+    } catch (error) {
+      this.infrastructureLogger.warn({
+        module: LOGGING_MODULE_NAMES.MATCHING,
+        operation: LOGGING_OPERATIONS.EXECUTE_MATCHING,
+        entity: 'conversation',
+        status: LOGGING_STATUSES.FAILED,
+        metadata: {
+          conversationId: request.conversationId,
+          error: error instanceof Error ? error.message : String(error),
+        },
+        message:
+          'Failed to persist conversation after matching. Search results were still returned successfully.',
+      });
+    }
   }
 
   private normalizeRequest(request: MatchingRequestDto): MatchingRequestDto {

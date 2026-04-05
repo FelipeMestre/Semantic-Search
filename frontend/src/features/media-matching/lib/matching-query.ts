@@ -9,6 +9,7 @@ export function buildMatchingSearchInput(
   state: MediaMatchingState,
 ): MatchingSearchInput {
   return {
+    ...(state.conversationId ? { conversationId: state.conversationId } : {}),
     brief: state.draftBrief.trim(),
     outletTypes: [...state.clarifyingAnswers.outletTypes],
     geographies: [...state.clarifyingAnswers.geographies],

@@ -4,6 +4,7 @@ import {
   DATABASE_UNIT_OF_WORK,
   PERSISTED_ARTICLE_REPOSITORY,
   PERSISTED_AUTHOR_REPOSITORY,
+  PERSISTED_CONVERSATION_REPOSITORY,
   PERSISTED_COUNTRY_REPOSITORY,
   PERSISTED_MEDIA_OUTLET_REPOSITORY,
   PERSISTED_MEDIA_OUTLET_OUTLET_TYPE_REPOSITORY,
@@ -19,6 +20,7 @@ import { PersistedMediaOutletRepository } from './repositories/persisted-media-o
 import { PersistedMediaOutletOutletTypeRepository } from './repositories/persisted-media-outlet-outlet-type.repository';
 import { PersistedMediaOutletSourceRepository } from './repositories/persisted-media-outlet-source.repository';
 import { PersistedMediaOutletSynonymRepository } from './repositories/persisted-media-outlet-synonym.repository';
+import { PersistedConversationRepository } from './repositories/persisted-conversation.repository';
 import { PersistedOutletTypeRepository } from './repositories/persisted-outlet-type.repository';
 import { MikroOrmUnitOfWorkService } from './services/mikro-orm-unit-of-work.service';
 
@@ -28,6 +30,7 @@ import { MikroOrmUnitOfWorkService } from './services/mikro-orm-unit-of-work.ser
     MikroOrmUnitOfWorkService,
     PersistedArticleRepository,
     PersistedAuthorRepository,
+    PersistedConversationRepository,
     PersistedCountryRepository,
     PersistedOutletTypeRepository,
     PersistedMediaOutletRepository,
@@ -41,6 +44,10 @@ import { MikroOrmUnitOfWorkService } from './services/mikro-orm-unit-of-work.ser
     {
       provide: PERSISTED_AUTHOR_REPOSITORY,
       useExisting: PersistedAuthorRepository,
+    },
+    {
+      provide: PERSISTED_CONVERSATION_REPOSITORY,
+      useExisting: PersistedConversationRepository,
     },
     {
       provide: PERSISTED_COUNTRY_REPOSITORY,
@@ -75,6 +82,7 @@ import { MikroOrmUnitOfWorkService } from './services/mikro-orm-unit-of-work.ser
     DATABASE_UNIT_OF_WORK,
     PERSISTED_ARTICLE_REPOSITORY,
     PERSISTED_AUTHOR_REPOSITORY,
+    PERSISTED_CONVERSATION_REPOSITORY,
     PERSISTED_COUNTRY_REPOSITORY,
     PERSISTED_OUTLET_TYPE_REPOSITORY,
     PERSISTED_MEDIA_OUTLET_REPOSITORY,
@@ -83,6 +91,7 @@ import { MikroOrmUnitOfWorkService } from './services/mikro-orm-unit-of-work.ser
     PERSISTED_MEDIA_OUTLET_OUTLET_TYPE_REPOSITORY,
     PersistedArticleRepository,
     PersistedAuthorRepository,
+    PersistedConversationRepository,
     PersistedCountryRepository,
     PersistedOutletTypeRepository,
     PersistedMediaOutletRepository,
