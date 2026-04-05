@@ -1,9 +1,17 @@
 import {
   BadGatewayException,
   BadRequestException,
+  Inject,
   Injectable,
 } from '@nestjs/common';
 import type { PutInputVector } from '@aws-sdk/client-s3vectors';
+import type { InfrastructureLoggerContract } from '../../logging/contracts/infrastructure-logger.contract';
+import {
+  INFRASTRUCTURE_LOGGER,
+  LOGGING_MODULE_NAMES,
+  LOGGING_OPERATIONS,
+  LOGGING_STATUSES,
+} from '../../logging/logging.constants';
 import {
   AWS_S3_VECTORS_DATA_FIELDS,
   AWS_S3_VECTORS_DEFAULTS,
@@ -22,24 +30,72 @@ import { AwsS3VectorsClient } from './aws-s3vectors.client';
 
 @Injectable()
 export class AwsS3VectorsService implements VectorStoreProviderContract {
-  constructor(private readonly awsS3VectorsClient: AwsS3VectorsClient) {}
+  constructor(
+    private readonly awsS3VectorsClient: AwsS3VectorsClient,
+    @Inject(INFRASTRUCTURE_LOGGER)
+    private readonly infrastructureLogger: InfrastructureLoggerContract,
+  ) {}
 
   async putVectors(input: PutVectorsInput): Promise<void> {
     this.validatePutVectorsInput(input);
 
-    for (
-      let startIndex = 0;
-      startIndex < input.vectors.length;
-      startIndex += AWS_S3_VECTORS_LIMITS.PUT_BATCH_MAX
-    ) {
-      const vectorsBatch = input.vectors.slice(
-        startIndex,
-        startIndex + AWS_S3_VECTORS_LIMITS.PUT_BATCH_MAX,
+    this.infrastructureLogger.info({
+      module: LOGGING_MODULE_NAMES.VECTOR_STORE,
+      operation: LOGGING_OPERATIONS.PUT_VECTORS,
+      entity: 'vector',
+      status: LOGGING_STATUSES.STARTED,
+      count: input.vectors.length,
+      metadata: {
+        keys: input.vectors.map((vector) => vector.key),
+      },
+      message: 'Starting vector-store put operation.',
+    });
+
+    try {
+      for (
+        let startIndex = 0;
+        startIndex < input.vectors.length;
+        startIndex += AWS_S3_VECTORS_LIMITS.PUT_BATCH_MAX
+      ) {
+        const vectorsBatch = input.vectors.slice(
+          startIndex,
+          startIndex + AWS_S3_VECTORS_LIMITS.PUT_BATCH_MAX,
+        );
+
+        await this.awsS3VectorsClient.putVectors(
+          vectorsBatch.map((vectorItem) => this.mapPutVectorItem(vectorItem)),
+        );
+
+        this.infrastructureLogger.info({
+          module: LOGGING_MODULE_NAMES.VECTOR_STORE,
+          operation: LOGGING_OPERATIONS.PUT_VECTORS,
+          entity: 'vector',
+          status: LOGGING_STATUSES.SUCCEEDED,
+          count: vectorsBatch.length,
+          metadata: {
+            batchStartIndex: startIndex,
+            keys: vectorsBatch.map((vector) => vector.key),
+          },
+          message: 'Persisted vector batch in S3 Vectors.',
+        });
+      }
+    } catch (error) {
+      this.infrastructureLogger.error(
+        {
+          module: LOGGING_MODULE_NAMES.VECTOR_STORE,
+          operation: LOGGING_OPERATIONS.PUT_VECTORS,
+          entity: 'vector',
+          status: LOGGING_STATUSES.FAILED,
+          count: input.vectors.length,
+          metadata: {
+            keys: input.vectors.map((vector) => vector.key),
+          },
+          message: 'Failed to persist vectors in S3 Vectors.',
+        },
+        error,
       );
 
-      await this.awsS3VectorsClient.putVectors(
-        vectorsBatch.map((vectorItem) => this.mapPutVectorItem(vectorItem)),
-      );
+      throw error;
     }
   }
 

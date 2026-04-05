@@ -1,34 +1,38 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  ARTICLE_BATCH_DEDUPLICATION_SERVICE,
+  ARTICLE_PREPARATION_SERVICE,
   ARTICLE_VECTOR_STORE_METADATA_FIELDS,
+  ARTICLES_PERSISTENCE_SERVICE,
   FETCH_NEWS_COORDINATOR,
 } from '../../articles.constants';
 import type { ArticleIngestionServiceContract } from '../contracts/article-ingestion-service.contract';
+import type { ArticlesBatchDeduplicationServiceContract } from '../contracts/articles-batch-deduplication-service.contract';
+import type { ArticlesPersistenceServiceContract } from '../contracts/articles-persistence-service.contract';
 import type { FetchNewsCoordinatorContract } from '../contracts/fetch-news-coordinator.contract';
-import { IngestArticlesRequestDto } from '../dto/ingest-articles-request.dto';
+import type { FetchedArticlePreparationServiceContract } from '../contracts/fetched-article-preparation-service.contract';
+import type { IngestArticlesRequestDto } from '../dto/ingest-articles-request.dto';
 import type { IngestArticlesProviderResultDto } from '../dto/ingest-articles-provider-result.dto';
 import type { IngestArticlesResultDto } from '../dto/ingest-articles-result.dto';
-import type {
-  FetchArticlesResult,
-  FetchedArticle,
-} from '../../domain/contracts/fetch-articles.contract';
-import { Article } from '../../domain/entities/article.entity';
+import type { FetchArticlesResult } from '../../domain/contracts/fetch-articles.contract';
+import type { Article } from '../../domain/entities/article.entity';
 import { EMBEDDINGS_PROVIDER } from '../../../../shared/infrastructure/embeddings/embeddings.constants';
 import type { EmbeddingsProviderContract } from '../../../../shared/infrastructure/embeddings/contracts/embeddings-provider.contract';
 import type { PutVectorItem } from '../../../../shared/infrastructure/vector-store/contracts/put-vectors.contract';
 import type { VectorStoreProviderContract } from '../../../../shared/infrastructure/vector-store/contracts/vector-store-provider.contract';
 import { VECTOR_STORE_PROVIDER } from '../../../../shared/infrastructure/vector-store/vector-store.constants';
 
-interface IndexableArticle {
-  article: Article;
-  content: string;
-}
-
 @Injectable()
 export class ArticleIngestionOrchestrator implements ArticleIngestionServiceContract {
   constructor(
     @Inject(FETCH_NEWS_COORDINATOR)
     private readonly fetchNewsCoordinator: FetchNewsCoordinatorContract,
+    @Inject(ARTICLE_PREPARATION_SERVICE)
+    private readonly fetchedArticlePreparationService: FetchedArticlePreparationServiceContract,
+    @Inject(ARTICLE_BATCH_DEDUPLICATION_SERVICE)
+    private readonly articlesBatchDeduplicationService: ArticlesBatchDeduplicationServiceContract,
+    @Inject(ARTICLES_PERSISTENCE_SERVICE)
+    private readonly articlesPersistenceService: ArticlesPersistenceServiceContract,
     @Inject(EMBEDDINGS_PROVIDER)
     private readonly embeddingsProvider: EmbeddingsProviderContract,
     @Inject(VECTOR_STORE_PROVIDER)
@@ -46,25 +50,29 @@ export class ArticleIngestionOrchestrator implements ArticleIngestionServiceCont
       topics: request.topics,
     });
 
-    const articles = fetchNewsResult.providerResults.flatMap((providerResult) =>
-      providerResult.articles.map((article) =>
-        this.mapFetchedArticleToDomain(article),
+    const preparedArticles = this.articlesBatchDeduplicationService.deduplicate(
+      fetchNewsResult.providerResults.flatMap((providerResult) =>
+        providerResult.articles
+          .map((article) =>
+            this.fetchedArticlePreparationService.prepare(article),
+          )
+          .filter((article): article is NonNullable<typeof article> =>
+            Boolean(article),
+          ),
       ),
     );
 
-    const indexableArticles = this.extractIndexableArticles(articles);
+    const persistedArticles =
+      await this.articlesPersistenceService.persistArticles(preparedArticles);
 
-    if (indexableArticles.length > 0) {
+    if (persistedArticles.length > 0) {
       const embeddingsResult = await this.embeddingsProvider.embedTexts(
-        indexableArticles.map(({ content }) => content),
+        persistedArticles.map((article) => article.content as string),
       );
 
       await this.vectorStoreProvider.putVectors({
         vectors: embeddingsResult.results.map((embeddingResult, index) =>
-          this.mapVectorItem(
-            indexableArticles[index].article,
-            embeddingResult.vector,
-          ),
+          this.mapVectorItem(persistedArticles[index], embeddingResult.vector),
         ),
       });
     }
@@ -74,7 +82,7 @@ export class ArticleIngestionOrchestrator implements ArticleIngestionServiceCont
       providerResults: fetchNewsResult.providerResults.map((providerResult) =>
         this.mapProviderResult(providerResult),
       ),
-      articles,
+      articles: persistedArticles,
     };
   }
 
@@ -98,32 +106,6 @@ export class ArticleIngestionOrchestrator implements ArticleIngestionServiceCont
       query: providerResult.query,
       totalResults: providerResult.totalResults,
     };
-  }
-
-  private mapFetchedArticleToDomain(article: FetchedArticle): Article {
-    return new Article(
-      article.sourceId,
-      article.sourceName,
-      article.author,
-      article.title,
-      article.description,
-      article.url,
-      article.imageUrl,
-      article.publishedAt,
-      article.content,
-    );
-  }
-
-  private extractIndexableArticles(articles: Article[]): IndexableArticle[] {
-    return articles
-      .map((article) => ({
-        article,
-        content: article.content?.trim(),
-      }))
-      .filter(
-        (item): item is IndexableArticle =>
-          typeof item.content === 'string' && item.content.length > 0,
-      );
   }
 
   private mapVectorItem(article: Article, vector: number[]): PutVectorItem {

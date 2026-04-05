@@ -5,6 +5,12 @@ import {
 } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import type { Repository } from '../contracts/repository.contract';
+import type { InfrastructureLoggerContract } from '../../logging/contracts/infrastructure-logger.contract';
+import {
+  LOGGING_MODULE_NAMES,
+  LOGGING_OPERATIONS,
+  LOGGING_STATUSES,
+} from '../../logging/logging.constants';
 
 export abstract class MikroOrmRepository<
   TDomain,
@@ -13,8 +19,10 @@ export abstract class MikroOrmRepository<
 > implements Repository<TDomain, TId> {
   constructor(
     protected readonly entityManager: EntityManager,
+    private readonly infrastructureLogger: InfrastructureLoggerContract,
     private readonly entityName: EntityName<TPersistence>,
     private readonly primaryKeyField: keyof TPersistence & string,
+    private readonly logEntityName: string,
   ) {}
 
   async findById(id: TId): Promise<TDomain | null> {
@@ -25,14 +33,28 @@ export abstract class MikroOrmRepository<
 
   async save(entity: TDomain): Promise<TDomain> {
     const entityId = this.getEntityId(entity);
-    const existingPersistenceEntity = await this.findPersistenceById(entityId);
+    const existingPersistenceEntity =
+      entityId === undefined || entityId === null
+        ? null
+        : await this.findPersistenceById(entityId);
 
     if (existingPersistenceEntity) {
       this.updatePersistence(existingPersistenceEntity, entity);
       this.entityManager.persist(existingPersistenceEntity);
       await this.entityManager.flush();
 
-      return this.toDomain(existingPersistenceEntity);
+      const updatedEntity = this.toDomain(existingPersistenceEntity);
+
+      this.infrastructureLogger.info({
+        module: LOGGING_MODULE_NAMES.DATABASE,
+        operation: LOGGING_OPERATIONS.UPDATE,
+        entity: this.logEntityName,
+        status: LOGGING_STATUSES.SUCCEEDED,
+        recordId: this.normalizeRecordId(this.getEntityId(updatedEntity)),
+        metadata: this.buildLogMetadata(updatedEntity),
+      });
+
+      return updatedEntity;
     }
 
     const createdPersistenceEntity = this.entityManager.create(
@@ -43,7 +65,18 @@ export abstract class MikroOrmRepository<
     this.entityManager.persist(createdPersistenceEntity);
     await this.entityManager.flush();
 
-    return this.toDomain(createdPersistenceEntity);
+    const createdEntity = this.toDomain(createdPersistenceEntity);
+
+    this.infrastructureLogger.info({
+      module: LOGGING_MODULE_NAMES.DATABASE,
+      operation: LOGGING_OPERATIONS.CREATE,
+      entity: this.logEntityName,
+      status: LOGGING_STATUSES.SUCCEEDED,
+      recordId: this.normalizeRecordId(this.getEntityId(createdEntity)),
+      metadata: this.buildLogMetadata(createdEntity),
+    });
+
+    return createdEntity;
   }
 
   async saveMany(entities: TDomain[]): Promise<TDomain[]> {
@@ -63,11 +96,22 @@ export abstract class MikroOrmRepository<
       return;
     }
 
+    const domainEntity = this.toDomain(persistenceEntity);
+
     this.entityManager.remove(persistenceEntity);
     await this.entityManager.flush();
+
+    this.infrastructureLogger.info({
+      module: LOGGING_MODULE_NAMES.DATABASE,
+      operation: LOGGING_OPERATIONS.DELETE,
+      entity: this.logEntityName,
+      status: LOGGING_STATUSES.SUCCEEDED,
+      recordId: this.normalizeRecordId(this.getEntityId(domainEntity)),
+      metadata: this.buildLogMetadata(domainEntity),
+    });
   }
 
-  protected abstract getEntityId(entity: TDomain): TId;
+  protected abstract getEntityId(entity: TDomain): TId | null | undefined;
 
   protected abstract toDomain(entity: TPersistence): TDomain;
 
@@ -80,6 +124,10 @@ export abstract class MikroOrmRepository<
     source: TDomain,
   ): void;
 
+  protected buildLogMetadata(_entity: TDomain): Record<string, unknown> {
+    return {};
+  }
+
   protected async findPersistenceById(id: TId): Promise<TPersistence | null> {
     return this.entityManager.findOne(
       this.entityName,
@@ -91,5 +139,13 @@ export abstract class MikroOrmRepository<
     return {
       [this.primaryKeyField]: id,
     } as FilterQuery<TPersistence>;
+  }
+
+  private normalizeRecordId(id: TId | null | undefined): string | undefined {
+    if (id === undefined || id === null) {
+      return undefined;
+    }
+
+    return String(id);
   }
 }

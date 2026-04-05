@@ -1,20 +1,46 @@
 import { Module } from '@nestjs/common';
+import { DatabaseModule } from '../../shared/infrastructure/database/database.module';
 import {
+  ARTICLE_BATCH_DEDUPLICATION_SERVICE,
+  ARTICLE_CONTENT_SANITIZER,
   ARTICLE_INGESTION_SERVICE,
+  ARTICLE_MINIMUM_FIELDS_VALIDATOR,
+  ARTICLE_PREPARATION_SERVICE,
   ARTICLE_PROVIDERS,
+  ARTICLE_URL_CANONICALIZER,
+  ARTICLES_PERSISTENCE_SERVICE,
+  AUTHOR_NAME_NORMALIZER,
   FETCH_NEWS_COORDINATOR,
   INGEST_ARTICLES_REQUEST_VALIDATOR,
+  MEDIA_OUTLET_NAME_NORMALIZER,
 } from './articles.constants';
+import { ArticlesBatchDeduplicationService } from './application/services/articles-batch-deduplication.service';
+import { ArticlesPersistenceService } from './application/services/articles-persistence.service';
 import { ArticleIngestionOrchestrator } from './application/services/article-ingestion-orchestrator.service';
+import { FetchedArticlePreparationService } from './application/services/fetched-article-preparation.service';
 import { IngestArticlesRequestValidator } from './application/services/ingest-articles-request-validator.service';
+import { AuthorNameNormalizer } from './domain/services/author-name-normalizer.service';
+import { ArticleContentSanitizer } from './domain/services/article-content-sanitizer.service';
+import { ArticleMinimumFieldsValidator } from './domain/services/article-minimum-fields-validator.service';
+import { ArticleUrlCanonicalizer } from './domain/services/article-url-canonicalizer.service';
+import { MediaOutletNameNormalizer } from './domain/services/media-outlet-name-normalizer.service';
 import { FetchNewsCoordinator } from './infrastructure/fetch-news-coordinator/fetch-news.coordinator';
 import { NewsApiClient } from './infrastructure/providers/newsapi/newsapi.client';
 import { NewsApiProvider } from './infrastructure/providers/newsapi/newsapi.provider';
 import { ArticlesController } from './presentation/http/controllers/articles.controller';
 
 @Module({
+  imports: [DatabaseModule],
   controllers: [ArticlesController],
   providers: [
+    ArticleUrlCanonicalizer,
+    ArticleContentSanitizer,
+    ArticleMinimumFieldsValidator,
+    MediaOutletNameNormalizer,
+    AuthorNameNormalizer,
+    FetchedArticlePreparationService,
+    ArticlesBatchDeduplicationService,
+    ArticlesPersistenceService,
     ArticleIngestionOrchestrator,
     IngestArticlesRequestValidator,
     FetchNewsCoordinator,
@@ -24,6 +50,38 @@ import { ArticlesController } from './presentation/http/controllers/articles.con
       provide: ARTICLE_PROVIDERS,
       useFactory: (newsApiProvider: NewsApiProvider) => [newsApiProvider],
       inject: [NewsApiProvider],
+    },
+    {
+      provide: ARTICLE_URL_CANONICALIZER,
+      useExisting: ArticleUrlCanonicalizer,
+    },
+    {
+      provide: ARTICLE_CONTENT_SANITIZER,
+      useExisting: ArticleContentSanitizer,
+    },
+    {
+      provide: ARTICLE_MINIMUM_FIELDS_VALIDATOR,
+      useExisting: ArticleMinimumFieldsValidator,
+    },
+    {
+      provide: MEDIA_OUTLET_NAME_NORMALIZER,
+      useExisting: MediaOutletNameNormalizer,
+    },
+    {
+      provide: AUTHOR_NAME_NORMALIZER,
+      useExisting: AuthorNameNormalizer,
+    },
+    {
+      provide: ARTICLE_PREPARATION_SERVICE,
+      useExisting: FetchedArticlePreparationService,
+    },
+    {
+      provide: ARTICLE_BATCH_DEDUPLICATION_SERVICE,
+      useExisting: ArticlesBatchDeduplicationService,
+    },
+    {
+      provide: ARTICLES_PERSISTENCE_SERVICE,
+      useExisting: ArticlesPersistenceService,
     },
     {
       provide: FETCH_NEWS_COORDINATOR,

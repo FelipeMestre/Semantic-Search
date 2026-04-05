@@ -30,7 +30,7 @@ services:
       - ./backend/.env
     environment:
       PORT: 3300
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/media_matching
+      DATABASE_SERVICE_URL: postgresql://postgres:postgres@postgres:5432/media_matching
     ports:
       - '3300:3300'
 
