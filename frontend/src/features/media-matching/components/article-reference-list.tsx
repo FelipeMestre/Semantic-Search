@@ -1,0 +1,47 @@
+import type { ArticleReference } from "../lib/types";
+
+import { Badge } from "@/components/ui/badge";
+import { formatDate } from "../lib/format";
+
+interface ArticleReferenceListProps {
+  articles: ArticleReference[];
+}
+
+export function ArticleReferenceList({ articles }: ArticleReferenceListProps) {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+          Recent coverage
+        </div>
+        <Badge>{articles.length} articles selected</Badge>
+      </div>
+      <div className="space-y-3">
+        {articles.map((article) => (
+          <a
+            key={article.id}
+            href={article.href}
+            target="_blank"
+            rel="noreferrer"
+            className="block rounded-[18px] bg-surface-low px-4 py-3 transition-colors hover:bg-surface-high"
+          >
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+              <p className="min-w-0 flex-1 text-sm font-medium text-ink">
+                {article.title}
+              </p>
+              <span className="text-[0.68rem] uppercase tracking-[0.1em] text-ink-subtle">
+                {formatDate(article.publishedAt)}
+              </span>
+            </div>
+            <div className="mt-1.5 text-xs font-medium text-secondary">
+              {article.outlet}
+            </div>
+            <p className="mt-2 text-sm leading-6 text-ink-muted">
+              {article.note}
+            </p>
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
