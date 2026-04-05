@@ -34,5 +34,5 @@ export function CarouselSlide({
   className,
   ...props
 }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("min-w-full shrink-0", className)} {...props} />;
+  return <div className={cn("min-w-full", className)} {...props} />;
 }
