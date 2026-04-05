@@ -4,6 +4,14 @@ export type OutletType = string;
 
 export type Geography = "us-only" | "us-eu-uk" | "us" | "us/uk" | "global";
 
+export interface SelectionOption<T extends string = string> {
+  id: T;
+  label: string;
+}
+
+export type OutletTypeOption = SelectionOption<OutletType>;
+export type GeographyOption = SelectionOption<Geography>;
+
 export type ScenarioId = "battery-startup" | "robotics-seed";
 export type SearchStatus = "idle" | "pending" | "success" | "error";
 

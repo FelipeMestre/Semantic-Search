@@ -148,28 +148,85 @@ export class AwsS3VectorsService implements VectorStoreProviderContract {
     this.validateVector(input.vector);
     this.validateTopK(input.topK);
 
-    const response = await this.awsS3VectorsClient.queryVectors({
-      vector: input.vector,
-      topK: input.topK ?? AWS_S3_VECTORS_LIMITS.QUERY_TOP_K_DEFAULT,
-      filter: input.filter,
-      returnDistance:
-        input.returnDistance ?? AWS_S3_VECTORS_DEFAULTS.RETURN_DISTANCE,
-      returnMetadata:
-        input.returnMetadata ?? AWS_S3_VECTORS_DEFAULTS.RETURN_METADATA,
+    const topK = input.topK ?? AWS_S3_VECTORS_LIMITS.QUERY_TOP_K_DEFAULT;
+    const returnDistance =
+      input.returnDistance ?? AWS_S3_VECTORS_DEFAULTS.RETURN_DISTANCE;
+    const returnMetadata =
+      input.returnMetadata ?? AWS_S3_VECTORS_DEFAULTS.RETURN_METADATA;
+
+    this.infrastructureLogger.info({
+      module: LOGGING_MODULE_NAMES.VECTOR_STORE,
+      operation: LOGGING_OPERATIONS.QUERY_VECTORS,
+      entity: 'vector',
+      status: LOGGING_STATUSES.STARTED,
+      metadata: {
+        vectorLength: input.vector.length,
+        topK,
+        filter: input.filter,
+        returnDistance,
+        returnMetadata,
+      },
+      message: 'Starting vector-store query operation.',
     });
 
-    if (!response.distanceMetric || !response.vectors) {
-      throw new BadGatewayException(
-        AWS_S3_VECTORS_ERROR_MESSAGES.INVALID_QUERY_RESPONSE,
-      );
-    }
+    try {
+      const response = await this.awsS3VectorsClient.queryVectors({
+        vector: input.vector,
+        topK,
+        filter: input.filter,
+        returnDistance,
+        returnMetadata,
+      });
 
-    return {
-      distanceMetric: this.mapDistanceMetric(response.distanceMetric),
-      vectors: response.vectors.map((vector) =>
-        this.mapQueriedVectorItem(vector),
-      ),
-    };
+      if (!response.distanceMetric || !response.vectors) {
+        throw new BadGatewayException(
+          AWS_S3_VECTORS_ERROR_MESSAGES.INVALID_QUERY_RESPONSE,
+        );
+      }
+
+      const result = {
+        distanceMetric: this.mapDistanceMetric(response.distanceMetric),
+        vectors: response.vectors.map((vector) =>
+          this.mapQueriedVectorItem(vector),
+        ),
+      };
+
+      this.infrastructureLogger.info({
+        module: LOGGING_MODULE_NAMES.VECTOR_STORE,
+        operation: LOGGING_OPERATIONS.QUERY_VECTORS,
+        entity: 'vector',
+        status: LOGGING_STATUSES.SUCCEEDED,
+        count: result.vectors.length,
+        metadata: {
+          distanceMetric: result.distanceMetric,
+          returnedKeys: result.vectors.map((vector) => vector.key),
+          vectors: result.vectors,
+        },
+        message: 'Completed vector-store query operation.',
+      });
+
+      return result;
+    } catch (error) {
+      this.infrastructureLogger.error(
+        {
+          module: LOGGING_MODULE_NAMES.VECTOR_STORE,
+          operation: LOGGING_OPERATIONS.QUERY_VECTORS,
+          entity: 'vector',
+          status: LOGGING_STATUSES.FAILED,
+          metadata: {
+            vectorLength: input.vector.length,
+            topK,
+            filter: input.filter,
+            returnDistance,
+            returnMetadata,
+          },
+          message: 'Failed vector-store query operation.',
+        },
+        error,
+      );
+
+      throw error;
+    }
   }
 
   private validatePutVectorsInput(input: PutVectorsInput): void {

@@ -1,4 +1,11 @@
-import { BadGatewayException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import type { InfrastructureLoggerContract } from '../../../../shared/infrastructure/logging/contracts/infrastructure-logger.contract';
+import {
+  INFRASTRUCTURE_LOGGER,
+  LOGGING_MODULE_NAMES,
+  LOGGING_OPERATIONS,
+  LOGGING_STATUSES,
+} from '../../../../shared/infrastructure/logging/logging.constants';
 import type { ArticleVectorMetadata } from '../../../../shared/infrastructure/vector-store/contracts/article-vector-metadata.contract';
 import { ARTICLE_VECTOR_METADATA_FIELDS } from '../../../../shared/infrastructure/vector-store/contracts/article-vector-metadata.contract';
 import { EMBEDDINGS_PROVIDER } from '../../../../shared/infrastructure/embeddings/embeddings.constants';
@@ -7,7 +14,6 @@ import type { QueriedVectorItem } from '../../../../shared/infrastructure/vector
 import type { VectorStoreProviderContract } from '../../../../shared/infrastructure/vector-store/contracts/vector-store-provider.contract';
 import { VECTOR_STORE_PROVIDER } from '../../../../shared/infrastructure/vector-store/vector-store.constants';
 import {
-  MATCHING_ERROR_MESSAGES,
   MATCHING_GEOGRAPHY_ALIASES,
   MATCHING_GEOGRAPHY_COUNTRY_CODES,
   MATCHING_GEOGRAPHIES,
@@ -37,6 +43,12 @@ interface ReporterGroup {
   articles: ReporterArticleCandidate[];
 }
 
+interface CandidateFilterEvaluation {
+  candidate: ReporterArticleCandidate;
+  matches: boolean;
+  reasons: string[];
+}
+
 @Injectable()
 export class MatchingExecutionService implements MatchingExecutionServiceContract {
   constructor(
@@ -44,6 +56,8 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
     private readonly embeddingsProvider: EmbeddingsProviderContract,
     @Inject(VECTOR_STORE_PROVIDER)
     private readonly vectorStoreProvider: VectorStoreProviderContract,
+    @Inject(INFRASTRUCTURE_LOGGER)
+    private readonly infrastructureLogger: InfrastructureLoggerContract,
     private readonly matchingRankingService: MatchingRankingService,
     private readonly matchExplanationService: MatchExplanationService,
     private readonly briefTopicExtractionService: BriefTopicExtractionService,
@@ -51,9 +65,22 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
 
   async execute(request: MatchingRequestDto): Promise<MatchingResultDto> {
     const normalizedRequest = this.normalizeRequest(request);
-    const embedding = await this.embeddingsProvider.embedText(
-      this.buildQueryText(normalizedRequest),
-    );
+    const queryText = this.buildQueryText(normalizedRequest);
+
+    this.infrastructureLogger.info({
+      module: LOGGING_MODULE_NAMES.MATCHING,
+      operation: LOGGING_OPERATIONS.EXECUTE_MATCHING,
+      entity: 'matching-request',
+      status: LOGGING_STATUSES.STARTED,
+      metadata: {
+        request,
+        normalizedRequest,
+        queryText,
+      },
+      message: 'Starting semantic matching execution.',
+    });
+
+    const embedding = await this.embeddingsProvider.embedText(queryText);
     const vectorQueryResult = await this.vectorStoreProvider.queryByVector({
       vector: embedding.vector,
       topK: MATCHING_LIMITS.QUERY_TOP_K,
@@ -61,26 +88,54 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
       returnMetadata: true,
     });
 
-    if (vectorQueryResult.distanceMetric !== 'cosine') {
-      throw new BadGatewayException(
-        MATCHING_ERROR_MESSAGES.INVALID_DISTANCE_METRIC,
-      );
-    }
-
-    const filteredCandidates = vectorQueryResult.vectors
+    const vectorDiagnostics = vectorQueryResult.vectors.map((vector) =>
+      this.inspectVectorResult(vector),
+    );
+    const mappedCandidates = vectorQueryResult.vectors
       .map((vector) => this.mapVectorToCandidate(vector))
       .filter(
         (candidate): candidate is ReporterArticleCandidate =>
           candidate !== null,
-      )
-      .filter((candidate) =>
-        this.matchesFilters(
-          candidate,
-          normalizedRequest.outletTypes,
-          normalizedRequest.geographies,
-          normalizedRequest.focusPublications,
-        ),
       );
+    const filterEvaluations = mappedCandidates.map((candidate) =>
+      this.evaluateFilters(
+        candidate,
+        normalizedRequest.outletTypes,
+        normalizedRequest.geographies,
+        normalizedRequest.focusPublications,
+      ),
+    );
+    const filteredCandidates = filterEvaluations
+      .filter((evaluation) => evaluation.matches)
+      .map((evaluation) => evaluation.candidate);
+
+    this.infrastructureLogger.info({
+      module: LOGGING_MODULE_NAMES.MATCHING,
+      operation: LOGGING_OPERATIONS.FILTER_MATCHING_CANDIDATES,
+      entity: 'matching-candidates',
+      status: LOGGING_STATUSES.SUCCEEDED,
+      metadata: {
+        vectorQuery: {
+          distanceMetric: vectorQueryResult.distanceMetric,
+          returnedVectors: vectorQueryResult.vectors.length,
+          rawVectors: vectorDiagnostics,
+        },
+        mappedCandidateCount: mappedCandidates.length,
+        discardedBeforeFiltering: vectorDiagnostics.filter(
+          (diagnostic) => !diagnostic.parseable,
+        ),
+        filterSummary: {
+          passed: filteredCandidates.length,
+          rejected: filterEvaluations.filter(
+            (evaluation) => !evaluation.matches,
+          ).length,
+          rejectionsByReason: this.summarizeRejections(filterEvaluations),
+        },
+        filterEvaluations,
+      },
+      message:
+        'Evaluated semantic-search candidates and applied deterministic matching filters.',
+    });
 
     const reporterGroups = this.groupByReporter(filteredCandidates);
     const briefTopics = this.briefTopicExtractionService.extractTopics(
@@ -117,7 +172,7 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
         );
       });
 
-    return new MatchingResultDto(
+    const result = new MatchingResultDto(
       MatchingQuerySummaryDto.fromRequest(normalizedRequest),
       reporters,
       reporters.reduce(
@@ -125,6 +180,21 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
         0,
       ),
     );
+
+    this.infrastructureLogger.info({
+      module: LOGGING_MODULE_NAMES.MATCHING,
+      operation: LOGGING_OPERATIONS.RETURN_MATCHING_RESULT,
+      entity: 'matching-result',
+      status: LOGGING_STATUSES.SUCCEEDED,
+      metadata: {
+        totalReporters: result.reporters.length,
+        totalCandidateArticles: result.totalCandidateArticles,
+        reporters: result.reporters,
+      },
+      message: 'Returning semantic matching result.',
+    });
+
+    return result;
   }
 
   private normalizeRequest(request: MatchingRequestDto): MatchingRequestDto {
@@ -317,22 +387,24 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
     return topics.length > 0 ? Array.from(new Set(topics)) : null;
   }
 
-  private matchesFilters(
+  private evaluateFilters(
     candidate: ReporterArticleCandidate,
     outletTypes: MatchingOutletType[],
     geographies: MatchingGeography[],
     focusPublications?: string,
-  ): boolean {
+  ): CandidateFilterEvaluation {
+    const reasons: string[] = [];
+
     if (
       !candidate.outletTypes.some((candidateOutletType) =>
         outletTypes.includes(candidateOutletType),
       )
     ) {
-      return false;
+      reasons.push('outletTypeMismatch');
     }
 
     if (!this.matchesRequestedGeographies(candidate.countryCode, geographies)) {
-      return false;
+      reasons.push('geographyMismatch');
     }
 
     const publicationAllowlist = splitCommaSeparatedList(focusPublications);
@@ -341,10 +413,14 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
       publicationAllowlist.length > 0 &&
       !publicationAllowlist.includes(candidate.outletNormalizedName)
     ) {
-      return false;
+      reasons.push('focusPublicationMismatch');
     }
 
-    return true;
+    return {
+      candidate,
+      matches: reasons.length === 0,
+      reasons,
+    };
   }
 
   private groupByReporter(
@@ -411,5 +487,54 @@ export class MatchingExecutionService implements MatchingExecutionServiceContrac
 
       return allowedCountryCodes?.includes(countryCode) ?? false;
     });
+  }
+
+  private inspectVectorResult(vector: QueriedVectorItem): {
+    key: string;
+    distance?: number;
+    metadata?: Record<string, unknown>;
+    parseable: boolean;
+    issues: string[];
+  } {
+    const issues: string[] = [];
+
+    if (
+      typeof vector.distance !== 'number' ||
+      !Number.isFinite(vector.distance)
+    ) {
+      issues.push('invalidDistance');
+    }
+
+    if (!vector.metadata) {
+      issues.push('missingMetadata');
+    }
+
+    if (vector.metadata) {
+      const parsedMetadata = this.parseMetadata(vector.metadata);
+
+      if (!parsedMetadata) {
+        issues.push('unparseableMetadata');
+      }
+    }
+
+    return {
+      key: vector.key,
+      distance: vector.distance,
+      metadata: vector.metadata,
+      parseable: issues.length === 0,
+      issues,
+    };
+  }
+
+  private summarizeRejections(
+    evaluations: CandidateFilterEvaluation[],
+  ): Record<string, number> {
+    return evaluations
+      .filter((evaluation) => !evaluation.matches)
+      .flatMap((evaluation) => evaluation.reasons)
+      .reduce<Record<string, number>>((summary, reason) => {
+        summary[reason] = (summary[reason] ?? 0) + 1;
+        return summary;
+      }, {});
   }
 }

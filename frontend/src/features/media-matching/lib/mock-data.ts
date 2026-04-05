@@ -1,5 +1,6 @@
 import type {
   Geography,
+  GeographyOption,
   OutletType,
   RefinementOption,
   ReporterScoreBreakdown,
@@ -143,15 +144,7 @@ const roboticsRefinements: RefinementOption[] = [
   },
 ];
 
-export const outletTypeOptions = [
-  { id: "national-business-tech", label: "National business/tech" },
-  { id: "trade-specialist", label: "Trade/specialist" },
-  { id: "regional", label: "Regional" },
-  { id: "newsletters", label: "Newsletters" },
-  { id: "podcasts", label: "Podcasts" },
-] as const;
-
-export const geographyOptions = [
+export const geographyOptions: readonly GeographyOption[] = [
   { id: "us-only", label: "US only" },
   { id: "us-eu-uk", label: "US + EU/UK" },
   { id: "global", label: "Global" },
@@ -177,7 +170,7 @@ export const scenarios: Record<ScenarioId, Scenario> = {
       "Strategic partnership",
       "Research breakthrough",
     ],
-    defaultOutletTypes: ["national-business-tech", "trade-specialist"],
+    defaultOutletTypes: ["business", "technology"],
     defaultGeographies: ["us-only"],
     assistantFollowUp:
       "Great. To help me narrow this down, what types of outlets and geography are you targeting?",
@@ -621,7 +614,7 @@ export const scenarios: Record<ScenarioId, Scenario> = {
       "Enterprise rollout",
       "Automation milestone",
     ],
-    defaultOutletTypes: ["national-business-tech", "trade-specialist"],
+    defaultOutletTypes: ["business", "technology"],
     defaultGeographies: ["us-only", "global"],
     assistantFollowUp:
       "Understood. Tell me which outlet types and geographies should steer the list so I can focus on the right robotics and restaurant-tech reporters.",

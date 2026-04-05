@@ -1,4 +1,9 @@
-import type { ClarifyingAnswers, Geography, OutletType } from "../lib/types";
+import type {
+  ClarifyingAnswers,
+  Geography,
+  OutletType,
+  OutletTypeOption,
+} from "../lib/types";
 
 import { Button } from "@/components/ui/button";
 import { ArrowRightIcon } from "@/components/ui/icons";
@@ -6,13 +11,15 @@ import { SectionTitle } from "@/components/ui/section-title";
 import { SurfaceCard } from "@/components/ui/surface-card";
 import { TextField } from "@/components/ui/text-field";
 import { ClarifyingQuestionCard } from "../components/clarifying-question-card";
-import { geographyOptions, outletTypeOptions } from "../lib/mock-data";
+import { geographyOptions } from "../lib/mock-data";
 
 interface ClarifyingQuestionsScreenProps {
   answers: ClarifyingAnswers;
+  outletTypeOptions: readonly OutletTypeOption[];
   canSubmit: boolean;
   isSearching: boolean;
   errorMessage?: string | null;
+  outletTypeOptionsError?: string | null;
   showStaleNotice: boolean;
   onToggleOutletType: (value: OutletType) => void;
   onToggleGeography: (value: Geography) => void;
@@ -23,9 +30,11 @@ interface ClarifyingQuestionsScreenProps {
 
 export function ClarifyingQuestionsScreen({
   answers,
+  outletTypeOptions,
   canSubmit,
   isSearching,
   errorMessage,
+  outletTypeOptionsError,
   showStaleNotice,
   onToggleOutletType,
   onToggleGeography,
@@ -68,6 +77,11 @@ export function ClarifyingQuestionsScreen({
           onToggle={onToggleOutletType}
           disabled={isSearching}
         />
+        {outletTypeOptionsError ? (
+          <p className="text-sm leading-6 text-[rgba(148,46,34,0.92)]">
+            {outletTypeOptionsError}
+          </p>
+        ) : null}
         <ClarifyingQuestionCard
           label="Geography"
           title="Where should the journalist search concentrate?"

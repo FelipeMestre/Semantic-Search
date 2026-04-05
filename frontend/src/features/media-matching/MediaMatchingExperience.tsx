@@ -12,14 +12,18 @@ import {
   buildMatchingSearchInput,
   createMatchingSearchKey,
 } from "./lib/matching-query";
-import { createInitialState, mediaMatchingReducer } from "./lib/reducer";
+import { createInitialState, createMediaMatchingReducer } from "./lib/reducer";
 import {
   buildCsv,
   buildRefinementAcknowledgement,
   getActiveScenario,
   getVisibleMatches,
 } from "./lib/selectors";
-import type { MatchingSearchInput, ScenarioHistoryItem } from "./lib/types";
+import type {
+  MatchingSearchInput,
+  OutletTypeOption,
+  ScenarioHistoryItem,
+} from "./lib/types";
 import { MediaMatchingShell } from "./layout/media-matching-shell";
 import { TopNavigation } from "./layout/top-navigation";
 import { ClarifyingQuestionsScreen } from "./screens/clarifying-questions-screen";
@@ -58,14 +62,26 @@ interface MediaMatchingExperienceProps {
   runMatchingSearch: (
     input: MatchingSearchInput,
   ) => Promise<MatchingSearchActionResult>;
+  outletTypeOptions: OutletTypeOption[];
+  outletTypeOptionsError?: string | null;
 }
 
 export function MediaMatchingExperience({
   runMatchingSearch,
+  outletTypeOptions,
+  outletTypeOptionsError,
 }: MediaMatchingExperienceProps) {
+  const availableOutletTypeIds = useMemo(
+    () => outletTypeOptions.map((option) => option.id),
+    [outletTypeOptions],
+  );
+  const reducer = useMemo(
+    () => createMediaMatchingReducer(availableOutletTypeIds),
+    [availableOutletTypeIds],
+  );
   const [state, dispatch] = useReducer(
-    mediaMatchingReducer,
-    undefined,
+    reducer,
+    availableOutletTypeIds,
     createInitialState,
   );
   const [isPending, startTransition] = useTransition();
@@ -202,9 +218,11 @@ export function MediaMatchingExperience({
         <CarouselSlide>
           <ClarifyingQuestionsScreen
             answers={state.clarifyingAnswers}
+            outletTypeOptions={outletTypeOptions}
             canSubmit={canSubmitClarifying}
             isSearching={isSearching}
             errorMessage={state.searchError}
+            outletTypeOptionsError={outletTypeOptionsError}
             showStaleNotice={state.resultsAreStale}
             onToggleOutletType={(value) =>
               dispatch({ type: "toggleOutletType", value })

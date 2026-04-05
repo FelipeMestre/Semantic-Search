@@ -19,6 +19,7 @@ export const LOGGING_MODULE_NAMES = {
   VECTOR_STORE: 'vector-store',
   ARTICLES: 'articles',
   DATA_PROVIDER: 'data-provider',
+  MATCHING: 'matching',
 } as const;
 
 export const LOGGING_OPERATIONS = {
@@ -30,6 +31,9 @@ export const LOGGING_OPERATIONS = {
   FETCH_EVERYTHING: 'fetch-everything',
   FETCH_TOP_HEADLINES: 'fetch-top-headlines',
   FETCH_SOURCES: 'fetch-sources',
+  EXECUTE_MATCHING: 'execute-matching',
+  FILTER_MATCHING_CANDIDATES: 'filter-matching-candidates',
+  RETURN_MATCHING_RESULT: 'return-matching-result',
   SKIP_DUPLICATE_ARTICLES: 'skip-duplicate-articles',
   SKIP_UNINDEXABLE_ARTICLES: 'skip-unindexable-articles',
 } as const;
