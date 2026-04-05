@@ -576,3 +576,175 @@ Bajar este diseño a código concreto:
 - servicio de embeddings,
 - servicio de S3 Vector Buckets,
 - y casos de uso por contexto.
+
+
+### Validaciones y comprobaciones en la ingesta de artículos
+
+El flujo actual de ingesta procesa cada artículo en este orden:
+
+1. fetch desde providers
+2. preparación y validación del artículo
+3. deduplicación intra-batch
+4. deduplicación contra base de datos
+5. persistencia en PostgreSQL
+6. generación de embeddings usando solo `content`
+7. indexación en AWS S3 Vector Buckets
+
+#### 1. Canonicalización de URL
+
+Antes de aceptar un artículo, su URL se canonicaliza con estas reglas:
+
+- solo se aceptan protocolos `http` y `https`
+- se eliminan espacios alrededor
+- protocolo y host se convierten a minúsculas
+- se elimina el `#fragment`
+- se eliminan puertos default (`:80`, `:443`)
+- se elimina el trailing slash salvo en `/`
+- se eliminan parámetros de tracking:
+  - `utm_*`
+  - `fbclid`
+  - `gclid`
+  - `mc_cid`
+  - `mc_eid`
+- los query params restantes se ordenan para obtener una URL estable
+
+Si la URL no se puede parsear o no cumple estas reglas, el artículo se descarta.
+
+#### 2. Limpieza y validación de `content`
+
+El campo `content` se sanitiza antes de persistirlo y antes de vectorizarlo.
+
+La limpieza actual hace lo siguiente:
+
+- normalización Unicode `NFKC`
+- conversión HTML → texto plano usando `html-to-text`
+- eliminación de:
+  - `script`
+  - `style`
+  - `noscript`
+  - `img`
+- eliminación de artifacts tipo `"[+123 chars]"`
+- colapso de whitespace
+- trim final
+
+Después de limpiarlo, el contenido solo se considera válido si contiene al menos un carácter alfanumérico.
+
+Si el `content` queda vacío o inválido tras la limpieza, el artículo se descarta.
+
+#### 3. Validación de campos mínimos
+
+Un artículo solo se acepta si, después de la preparación, tiene:
+
+- URL canónica válida
+- `sourceName`
+- `author`
+- `title`
+- `publishedAt` parseable como fecha válida
+- `content` limpio y no vacío
+
+Si falta cualquiera de esos campos, el artículo se descarta.
+
+#### 4. Normalización de outlets
+
+El nombre del outlet se normaliza para facilitar matching y resolución contra la base:
+
+- normalización Unicode `NFKC`
+- minúsculas
+- trim
+- remoción de prefijos `http://`, `https://`
+- remoción de `www.`
+- reemplazo de runs no alfanuméricos por un solo espacio
+- colapso de whitespace
+
+Ejemplos como `BBC`, `BBC.com` y `BBC News` pueden terminar resolviendo al mismo outlet canónico mediante la tabla de sinónimos `media_outlet_synonyms`.
+
+#### 5. Normalización de autores
+
+El autor también se normaliza antes de persistirse:
+
+- normalización Unicode `NFKC`
+- minúsculas
+- trim
+- remoción del prefijo `by `
+- colapso de whitespace
+
+Además, se rechazan autores placeholder o basura, por ejemplo:
+
+- `unknown`
+- `staff`
+- `editor`
+- `editors`
+- `team`
+- `reporter`
+- `reporters`
+- `news desk`
+- `web desk`
+- `admin`
+
+También se rechaza el autor si, luego de normalizarlo, coincide con el nombre normalizado del outlet.
+
+> Regla actual: si el artículo no tiene un autor válido, se descarta.
+
+#### 6. Deduplicación intra-batch
+
+Una vez preparados los artículos, se eliminan duplicados dentro del mismo batch usando la URL canónica como identidad.
+
+Política actual:
+
+- **first wins**
+- si dos artículos del mismo batch tienen la misma URL canónica, se conserva el primero y el resto se descarta
+
+#### 7. Deduplicación contra base de datos
+
+Antes de persistir, se consulta la base por URL canónica:
+
+- si la URL ya existe en `articles.url`, el artículo no se vuelve a persistir
+- ese artículo tampoco vuelve a indexarse
+
+La URL canónica es también la base de:
+
+- `articles.url`
+- `articles.vectorKey`
+- la `key` usada al guardar el embedding en S3 Vectors
+
+#### 8. Resolución y persistencia de outlets, autores y artículos
+
+Cuando un artículo sobrevive a todas las validaciones anteriores:
+
+- el outlet se resuelve así:
+  1. buscar por `media_outlet_synonyms.normalized_synonym`
+  2. si no existe, buscar por `media_outlets.normalized_name`
+  3. si no existe, crear outlet nuevo
+  4. si se observa un nombre nuevo para un outlet, crear synonym
+- el autor se resuelve por `authors.normalized_name`
+  - si no existe, se crea
+- el artículo se guarda solo si su URL canónica aún no existe en DB
+
+#### 9. Vectorización e indexación
+
+Solo después de persistir en PostgreSQL:
+
+- se vectoriza **solo** el `content` limpio
+- se guarda el vector en S3 Vector Buckets
+
+No se usa para el embedding:
+
+- `title`
+- `description`
+- `sourceName`
+- `author`
+
+#### 10. Comportamiento ante artículos inválidos
+
+Las validaciones de artículo **no rompen toda la request**.
+
+Comportamiento actual:
+
+- el artículo inválido se descarta
+- el batch sigue procesándose con el resto
+- solo los artículos aceptados:
+  - se persisten
+  - se vectorizan
+  - se indexan
+
+Las validaciones del request HTTP general (`from`, `to`, `pageSize`, `pageNumber`, etc.) sí se manejan aparte y pueden devolver error al cliente.
