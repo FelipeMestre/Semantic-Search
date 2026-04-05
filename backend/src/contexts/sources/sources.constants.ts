@@ -30,6 +30,8 @@ export const SOURCES_VALIDATION_MESSAGES = {
   invalidProvider: (value: string): string =>
     `providers contains an invalid value: ${value}`,
   categoryMustBeString: 'category must be a non-empty string when provided',
+  categoriesMustBeArray:
+    'categories must be an array of non-empty strings when provided',
   countryMustBeString: 'country must be a non-empty string when provided',
 } as const;
 

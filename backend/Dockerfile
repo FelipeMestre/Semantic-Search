@@ -14,7 +14,8 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 
 RUN pnpm build
+RUN chmod +x ./docker-entrypoint.sh
 
 EXPOSE 3300
 
-CMD ["pnpm", "start:prod"]
+CMD ["./docker-entrypoint.sh"]

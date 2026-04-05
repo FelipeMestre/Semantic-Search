@@ -4,7 +4,7 @@ services:
     container_name: media-matching-postgres
     restart: unless-stopped
     ports:
-      - '5432:5432'
+      - "5432:5432"
     environment:
       POSTGRES_DB: media_matching
       POSTGRES_USER: postgres
@@ -12,7 +12,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d media_matching']
+      test: ["CMD-SHELL", "pg_isready -U postgres -d media_matching"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -27,12 +27,23 @@ services:
       postgres:
         condition: service_healthy
     env_file:
-      - ./backend/.env
+      - path: ./backend/.env
+        required: true
     environment:
       PORT: 3300
       DATABASE_SERVICE_URL: postgresql://postgres:postgres@postgres:5432/media_matching
     ports:
-      - '3300:3300'
+      - "3300:3300"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://localhost:3300/ >/dev/null 2>&1 || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
 
   frontend:
     build:
@@ -43,10 +54,32 @@ services:
     depends_on:
       - backend
     environment:
+      API_URL: http://backend:3300
       NEXT_TELEMETRY_DISABLED: 1
       NEXT_PUBLIC_API_URL: http://localhost:3300
     ports:
-      - '3000:3000'
+      - "3000:3000"
+
+  ingestion-runner:
+    image: node:22-alpine
+    container_name: media-matching-ingestion-runner
+    restart: "no"
+    depends_on:
+      backend:
+        condition: service_healthy
+    working_dir: /app
+    environment:
+      API_BASE_URL: http://backend:3300
+      INGESTION_PLAN_PATH: /app/ops/ingestion-plan.json
+      SOURCES_DELAY_MS: 250
+      ARTICLES_DELAY_MS: 400
+      REQUEST_TIMEOUT_MS: 20000
+      BACKEND_WAIT_TIMEOUT_MS: 180000
+      BACKEND_POLL_INTERVAL_MS: 3000
+      INGESTION_MAX_RETRIES: 2
+    volumes:
+      - ./ops:/app/ops:ro
+    command: ["node", "/app/ops/run-ingestion.mjs"]
 
 volumes:
   postgres_data:
