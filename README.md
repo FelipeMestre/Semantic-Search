@@ -9,7 +9,7 @@ Create a .env file inside the /backend directory and in the main folder run dock
 
 The repository is a monorepo with two applications:
 
-- **`backend/`** — REST API with NestJS, MikroORM (PostgreSQL), embeddings (OpenAI), and vector store (AWS S3 Vectors).
+- **`backend/`** — REST API with NestJS, MikroORM (PostgreSQL), embeddings (OpenAI), and vector store (AWS S3 Vectors). It was developed using a domain driven design approach, decoupling the infraestructure implementation in separate modules, keeping the implementation appart from the business and application logic.
 - **`frontend/`** — Web interface with Next.js 15, React 19, and Tailwind CSS 4.
 
 ## Domain contexts (bounded contexts)
