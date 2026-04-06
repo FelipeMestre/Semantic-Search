@@ -5,6 +5,10 @@ Media-matching platform that connects press briefs with relevant journalists usi
 ## To run
 Create a .env file inside the /backend directory and in the main folder run docker compose up --build
 
+## Automatic data initialization
+The docker script includes the schema migration for the database.
+run-ingestion.mjs is a small helper that reads ingestion-plan.json, then calls /sources/ingest (NewsAPI outlets by country and category batches) and /articles/ingest (recent articles by brief topics). This way, when running the app, it will have some data loaded in the vector store. NewsAPI’s free tier is only about fifty requests per day, so keep runs small and expect quota errors if you call it too often.
+
 ## Overall architecture
 
 The repository is a monorepo with two applications:
