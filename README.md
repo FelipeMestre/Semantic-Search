@@ -2,6 +2,9 @@
 
 Media-matching platform that connects press briefs with relevant journalists using semantic search, embeddings, and a multi-criteria ranking engine.
 
+## To run
+Create a .env file inside the /backend directory and in the main folder run docker compose up --build
+
 ## Overall architecture
 
 The repository is a monorepo with two applications:
