@@ -26,6 +26,7 @@
     "db:migration:pending": "node --import tsx --env-file=.env ./node_modules/@mikro-orm/cli/cli.js migration:pending --config ./mikro-orm.config.ts",
     "db:migration:up:docker": "docker compose -f ../docker-compose.yml exec backend pnpm db:migration:up"
   },
+  "packageManager": "pnpm@9.15.9",
   "engines": {
     "npm": ">=10.0.0",
     "node": ">=22.0.0"
